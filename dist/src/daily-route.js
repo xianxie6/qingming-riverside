@@ -29,10 +29,12 @@ export const stops=[
 export function nearest(x){
   return stops.reduce((a,b)=>Math.abs(x-b.x)<Math.abs(x-a.x)?b:a);
 }
-export function camera(x,aspect,focus=x,zoom=0){
-  const height=Math.min(724,Math.max(590,1320/aspect))*(1-zoom*.4);
+export function camera(x,aspect,focus=x,zoom=0,close=null){
+  const full=Math.min(724,Math.max(590,1320/aspect));
+  const target=close?Math.min(full,Math.max(close==="fish"?324:222,164/aspect)):full*.6;
+  const height=full+(target-full)*zoom;
   const width=Math.min(6516,height*aspect),h=width/aspect;
-  const bias=clamp((480-width)*.68,0,width*.36)*clamp(1-Math.abs(x+1812)/400,0,1);
+  const bias=clamp((480-width)*.49,0,width*.36)*clamp(1-Math.abs(x+1812)/400,0,1);
   const center=x+bias+(focus-x-bias)*zoom;
-  return {left:clamp(center-width/2,-2172,4344-width),top:clamp(348+zoom*82-h/2,0,724-h),width,height:h};
+  return {left:clamp(center-width/2,-2172,4344-width),top:clamp(348+zoom*(close==="fish"?132:close?100:82)-h/2,0,724-h),width,height:h};
 }

@@ -1,31 +1,38 @@
 import {start,end,clamp,stops,camera,nearest} from './daily-route.js';
 import {createStreet} from './daily-painter.js';
+import {stalls,greeting,playLute,quietLute} from './daily-life.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('street'),seek=$('seek'),play=$('play'),speech=$('speech');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const input=window.ScrollMovement.createWalkInput();
 const params=new URLSearchParams(location.search);
-const initial=stops.find(s=>s.id===params.get('at'))||stops[0];
+const initial=[...stops,...stalls].find(s=>s.id===params.get('at'))||stops[0];
 const p={x:initial.x,velocity:0,phase:0,facing:1,moving:false};
 let street,auto=false,goal=null,drag=null,active=null,spot=null,focus=p.x,zoom=0;
 let t=0,last=0,cue=0,night=0,target=0,requested=0,ripples=[],sound=false;
-const controls=stops.map(s=>{
+const state={lamp:null,flower:0,event:null,since:-10,greeted:null};
+let close=null,dialogue=null;
+const respond=$('respond');
+const controls=[...stops,...stalls].map(s=>{
   const link=document.createElement('button'),action=document.createElement('button');
   link.textContent=s.short;link.title=s.name;link.onclick=()=>jump(s.x);
   const label=document.createElement('span');label.textContent=s.action;action.append(label);
   action.onclick=()=>interact(s);
-  $('stops').append(link);$('actions').append(action);
+  if(s.kind){
+    action.className='vendor';action.setAttribute('aria-label',s.action);
+  }else $('stops').append(link);
+  $('actions').append(action);
   return {link,action,s};
 });
 seek.min=start;seek.max=end;
-const view=()=>camera(p.x,canvas.width/canvas.height,focus,zoom);
+const view=()=>camera(p.x,canvas.width/canvas.height,focus,zoom,close);
 function resize(){
   const scale=Math.min(devicePixelRatio,2,2400/innerWidth,2000/innerHeight);
   canvas.width=Math.round(innerWidth*scale);canvas.height=Math.round(innerHeight*scale);
 }
 function refresh(v){
-  const here=spot||nearest(p.x);
+  const here=spot&&!spot.kind?spot:nearest(p.x);
   if(active!==here){
     active=here;
     $('name').textContent=here.name;
@@ -41,15 +48,18 @@ function refresh(v){
     seek.setAttribute('aria-valuetext',here.name+' '+Math.round(progress)+'%');
   }
   for(const {s,action} of controls){
-    const left=(s.focus-v.left)/v.width*innerWidth;
-    action.hidden=!!spot||left<0||left>innerWidth||!!drag?.moved;
+    const left=((s.at??s.focus)-v.left)/v.width*innerWidth;
+    action.hidden=!speech.hidden||left<0||left>innerWidth||!!drag?.moved;
     if(action.hidden)continue;
-    action.style.left=clamp(left,53,innerWidth-53)+'px';
+    action.style.left=clamp(left,49,innerWidth-49)+'px';
     action.style.top=(s.y-v.top)/v.height*100+'%';
+    if(s.kind)action.classList.toggle('near',Math.abs(s.at-p.x)<135);
   }
 }
 function dismiss(){
-  spot=null;speech.hidden=true;
+  if(spot)goal=null;
+  spot=null;dialogue=null;state.greeted=null;speech.hidden=true;respond.hidden=true;
+  quietLute();
   delete canvas.dataset.action;
 }
 function setAuto(value){
@@ -75,18 +85,39 @@ function toggle(){
   setAuto(!auto);
 }
 function say([speaker,dawn,dusk]){
+  dialogue=[speaker,dawn,dusk];
   speech.querySelector('strong').textContent=speaker;
   speech.querySelector('span').textContent=target?dusk:dawn;
   speech.hidden=false;
 }
 function interact(s){
-  stop();spot=s;cue=t;focus=s.focus;
+  stop();spot=s;cue=t;focus=s.focus;close=s.kind;
   goal=s.x;p.facing=Math.sign(s.focus-s.x)||1;
-  if(s.id==='gate')street.react(3360,440,t);
+  if(s.id==='gate')street.react(street.pick(3360,440),t);
   canvas.dataset.action=s.id;
   say(s.lines);
-  speech.querySelector('button').focus({preventScroll:true});
+  if(s.kind){
+    respond.hidden=false;
+    respond.disabled=Math.abs(p.x-s.x)>12;
+    respond.textContent=state.lamp===s||s.kind==='flowers'&&state.flower?s.again:s.do;
+  }
+  (s.kind&&!respond.disabled?respond:$('closeSpeech')).focus({preventScroll:true});
 }
+respond.onclick=()=>{
+  if(!spot?.kind)return;
+  state.event=spot;state.since=t;
+  let reply=spot.reply;
+  if(spot.kind==='light'){
+    state.lamp=state.lamp===spot?null:spot;
+    if(!state.lamp)reply='多谢你把灯送回来，路上慢走。';
+  }
+  if(spot.kind==='flowers')state.flower=state.flower===1?2:1;
+  if(spot.kind==='music'){
+    try{playLute(target);}catch{reply='声音未能播放，请再试一次。';}
+  }
+  respond.textContent=spot.kind==='light'&&!state.lamp?spot.do:spot.again;
+  say([spot.lines[0],reply,reply]);
+};
 function clean(){
   const hidden=document.body.classList.toggle('clean');
   for(const element of document.querySelectorAll('header,footer,#actions,aside'))element.inert=hidden;
@@ -103,6 +134,7 @@ function advance(dt){
     goal=null;
     if(spot)p.facing=Math.sign(spot.focus-p.x)||1;
   }
+  if(spot?.kind&&respond.disabled&&Math.abs(spot.x-p.x)<12)respond.disabled=false;
   if(auto&&p.x===end)setAuto(false);
 }
 let notice;
@@ -136,7 +168,7 @@ async function switchTime(value){
   $('dawn').setAttribute('aria-pressed',String(!target));
   $('dusk').setAttribute('aria-pressed',String(!!target));
   $('place').textContent=target?'暮色写实':'晨光写实';
-  if(spot)say(spot.lines);
+  if(dialogue)say(spot?.lines??dialogue);
   if(sound)audio();
 }
 $('dawn').onclick=()=>switchTime(0);
@@ -146,7 +178,7 @@ $('hide').onclick=clean;play.onclick=toggle;
 $('prev').onclick=()=>jump(stops[stops.indexOf(active)-1].x);
 $('next').onclick=()=>jump(stops[stops.indexOf(active)+1].x);
 seek.oninput=()=>jump(+seek.value,true);
-speech.querySelector('button').onclick=()=>{dismiss();canvas.focus();};
+$('closeSpeech').onclick=()=>{dismiss();canvas.focus();};
 const directions={ArrowLeft:-1,ArrowRight:1,KeyA:-1,KeyD:1};
 addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||!street)return;
@@ -167,11 +199,15 @@ addEventListener('blur',()=>{input.clear();drag=null;last=0;});
 document.addEventListener('visibilitychange',()=>last=0);
 addEventListener('resize',resize);
 canvas.onpointerdown=e=>{
-  if(!e.isPrimary)return;
+  if(!e.isPrimary||!street)return;
   canvas.setPointerCapture(e.pointerId);
   drag={id:e.pointerId,x:e.clientX,origin:p.x,v:view(),moved:false};
 };
 canvas.onpointermove=e=>{
+  if(!drag&&street&&e.pointerType==='mouse'){
+    const v=view();
+    canvas.style.cursor=street.pick(v.left+v.width*e.clientX/innerWidth,v.top+v.height*e.clientY/innerHeight)?'pointer':'grab';
+  }
   if(drag?.id!==e.pointerId)return;
   const dx=e.clientX-drag.x;
   if(Math.abs(dx)>5)drag.moved=true;
@@ -184,15 +220,20 @@ canvas.onpointerup=e=>{
   if(document.body.classList.contains('clean'))return clean();
   if(!speech.hidden)return dismiss();
   const x=v.left+v.width*e.clientX/innerWidth,y=v.top+v.height*e.clientY/innerHeight;
+  const hit=street.pick(x,y);
+  if(hit?.stall)return interact(hit.stall);
+  if(hit){
+    stop();street.react(hit,t);cue=t;
+    state.greeted=hit.p?.id;
+    p.facing=Math.sign(hit.x-p.x)||p.facing;
+    say(hit.boat?['船夫','慢一篙！这船新米要送去西边水磨。','岸上可有人等船？我把篙撑慢些。']:greeting(hit.p));
+    return;
+  }
   const action=stops.find(s=>Math.abs(s.focus-x)<90&&y>s.y-24&&y<485);
   if(action)return interact(action);
   if(y>550){ripples.push({x,y,time:t});return;}
   stop();
-  const person=street.react(x,y,t);
-  if(person){
-    say(person.sprite===10?['小童','快看！河上来了艘船。','灯都亮了，我得回家了。']:['街坊','早啊！一块儿去赶集？','天暗了，沿河走可得看好脚下。']);
-    cue=t;
-  }else goal=clamp(x,start,end);
+  goal=clamp(x,start,end);
 };
 canvas.onpointercancel=()=>drag=null;
 canvas.addEventListener('wheel',e=>{
@@ -209,11 +250,12 @@ function tick(now){
   t+=elapsed;
   if(!spot&&!speech.hidden&&t-cue>4)dismiss();
   const approach=(a,b,speed)=>reduced.matches?b:a+clamp(b-a,-dt*speed,dt*speed);
-  zoom=approach(zoom,spot?1:0,1.65);
+  const framing=spot?.kind?clamp(1-Math.abs(spot.x-p.x)/410,.2,1):1;
+  zoom=approach(zoom,spot?framing:0,spot?.kind?1.18:1.65);
   night=approach(night,target,.85);
   ripples=ripples.filter(r=>t-r.time<1.7);
   const v=view();
-  street.paint(v,p,t,elapsed,night,spot,t-cue,ripples);
+  street.paint(v,p,t,elapsed,night,spot,t-cue,ripples,state);
   refresh(v);
   requestAnimationFrame(tick);
 }

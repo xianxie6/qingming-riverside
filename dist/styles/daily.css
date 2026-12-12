@@ -19,7 +19,7 @@ footer section{min-width:8.5em}
 @keyframes pulse{50%{box-shadow:0 0 0 8px #f7ce8d22,0 0 0 9px #fff6df70,0 0 18px 5px #eea24acc}}
 #speech{position:absolute;left:50%;top:18%;transform:translateX(-50%);width:max-content;max-width:90%;padding:14px 46px 14px 18px;border-left:2px solid var(--gold);background:var(--glass);backdrop-filter:blur(12px);line-height:1.65;letter-spacing:.06em}
 #speech strong{color:var(--gold);font:18px 'Kaiti SC',KaiTi,serif;margin-right:16px}
-#speech button{position:absolute;right:1px;top:50%;transform:translateY(-50%)}
+#closeSpeech{position:absolute;right:1px;top:50%;transform:translateY(-50%)}
 #speech svg{width:16px}
 .clean :is(#actions,#speech){display:none}
 #load{background:var(--ink)}
@@ -48,3 +48,23 @@ footer section{min-width:8.5em}
  #speech strong{display:inline}
  footer section{min-width:0}
 }
+
+/* Small hanging brass knots mark the people you can approach. */
+#actions .vendor{width:44px;height:44px;gap:0}
+#actions .vendor::after{width:9px;height:9px;transform:rotate(45deg);border-radius:2px;background:var(--gold);border:1px solid var(--silk);box-shadow:0 0 0 4px #14222180,0 1px 10px #382410;animation:none}
+#actions .vendor span{position:absolute;bottom:36px;opacity:0;pointer-events:none;transition:opacity .2s}
+#actions .vendor:is(.near,:hover,:focus-visible) span{opacity:1}
+#speech:has(#respond:not([hidden])){top:max(12%,85px);padding:12px 42px 12px 18px}
+#respond{display:flex;margin:9px auto 0;padding:4px 17px;min-height:36px;letter-spacing:.1em;color:var(--ink);background:var(--gold);border-radius:3px}
+#respond[hidden]{display:none}
+#respond:hover{background:var(--silk)}
+@media(max-width:660px){
+ #speech:has(#respond:not([hidden])){top:max(11%,70px);padding:10px 32px 10px 14px;font-size:14px}
+ #speech strong{display:inline;margin-right:8px}
+ #respond{min-height:40px}
+}
+@media(max-height:540px){
+ #speech:has(#respond:not([hidden])){top:56px;padding:4px 38px 4px 12px;font-size:12px}
+ #respond:not([hidden]){display:inline-flex;margin:0 0 0 8px;padding:3px 9px;min-height:32px}
+}
+@media(prefers-reduced-motion:reduce){#actions button::after{animation:none}}

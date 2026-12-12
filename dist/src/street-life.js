@@ -124,7 +124,7 @@
         cargoBasket:!this.cargoReturn&&cargo>=3.5&&cargo<8?{x:(this.ferry?.x??2085)-44,y:(this.ferry?.y??556)-17,amount:1-ramp(cargo,6.4,8)}:null,
         wind:Math.sin(time*.43)*.55+Math.sin(time*.17+1)*.45};
     }
-    advance(dt,time,{player,ferry,roadblock=null}){
+    advance(dt,time,{player,ferry,roadblock=null,greeted=null}){
       this.events=[];
       if(dt<=0)return;
       this.time=time;
@@ -149,7 +149,7 @@
         const c=this.clocks.get(p.id)||{time:time-dt,rate:1};
         const pose=world.pedestrianAt(p,c.time),distance=player.x-pose.x;
         const bridgeWaiting=roadblock&&pose.x>roadblock[0]&&pose.x<roadblock[1];
-        const yielding=bridgeWaiting||(player.moving&&Math.abs(distance)<34&&distance*pose.direction>0&&player.facing!==pose.direction);
+        const yielding=p.id===greeted||bridgeWaiting||(player.moving&&Math.abs(distance)<34&&distance*pose.direction>0&&player.facing!==pose.direction);
         c.rate+=((yielding?0:1)-c.rate)*(1-Math.exp(-dt*12));c.time+=dt*c.rate;
         const next=world.pedestrianAt(p,c.time);c.phase=(c.phase??pose.phase)+Math.abs(next.x-pose.x)*.15;
         this.clocks.set(p.id,c);

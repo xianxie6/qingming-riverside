@@ -129,6 +129,11 @@
         // The worker's bent arms enclose paper gaps. Seed only those known
         // openings; a global white removal would also erase ivory cuffs.
         const openings=f===window.PEOPLE_FRAMES[11]?[[1445-f.x,742-f.y],[1466-f.x,754-f.y]]:[];
+        // Paper trapped inside the photographic porter's basket ropes,
+        // below his shoulder pole and between his chin and forearm.
+        if(f===window.PEOPLE_FRAMES[3]&&image.src.endsWith('assets/inkwalk/human-crowd.webp')){
+          openings.push([37,161],[63,161],[74,113],[205,99],[240,169],[270,169]);
+        }
         await this.removePaperAsync(pixels,openings);
         c.putImageData(pixels,0,0);
         c.globalCompositeOperation='source-atop';c.fillStyle='rgba(125,101,55,.13)';c.fillRect(0,0,f.w,f.h);
