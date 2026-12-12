@@ -12,29 +12,38 @@ function light(ctx,x,y,r,color){
 
 // Extract the architecture once, in street coordinates. Narrow ink strokes
 // and silhouettes make separate contributions to the luminous elevation.
-export function blueprint(west,center){
+export async function blueprint(west,center){
   const canvas=document.createElement('canvas'),w=canvas.width=2700,h=canvas.height=724;
   const c=canvas.getContext('2d',{willReadFrequently:true});
   c.drawImage(west,0,0,2272,h);c.drawImage(center,2172,0,2172,h);
   const pixels=c.getImageData(0,0,w,h),data=pixels.data;
   const luma=new Uint8Array(w*h);
   for(let i=0;i<luma.length;i++)luma[i]=data[4*i+1];
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const i=y*w+x,v=luma[i],left=luma[i-1]??v,right=luma[i+1]??v;
-    const up=luma[i-w]??v,down=luma[i+w]??v;
-    const edge=Math.hypot(right-left,up-down)*.28+Math.max(0,(left+right+up+down)*.25-v)*1.6;
-    const grid=(x%38===0||y%38===0)?6:0;
-    const k=(edge*.87+Math.max(0,205-v)*.09)*(y>545?.42:1)+grid;
-    data[i*4]=5+k*.77;data[i*4+1]=17+k*1.36;data[i*4+2]=34+k*1.85;
+  // Work in short slices while the first street is already moving.
+  let slice=performance.now();
+  for(let y=0;y<h;y++){
+    if(y%8===0&&performance.now()-slice>3){
+      await new Promise(resolve=>setTimeout(resolve,0));
+      slice=performance.now();
+    }
+    for(let x=0;x<w;x++){
+      const i=y*w+x,v=luma[i],left=luma[i-1]??v,right=luma[i+1]??v;
+      const up=luma[i-w]??v,down=luma[i+w]??v;
+      const edge=Math.sqrt((right-left)**2+(up-down)**2)*.28+Math.max(0,(left+right+up+down)*.25-v)*1.6;
+      const grid=(x%38===0||y%38===0)?6:0;
+      const k=(edge*.87+Math.max(0,205-v)*.09)*(y>545?.42:1)+grid;
+      data[i*4]=5+k*.77;data[i*4+1]=17+k*1.36;data[i*4+2]=34+k*1.85;
+    }
   }
   c.putImageData(pixels,0,0);
   return canvas;
 }
 
-export function network(c,t,flow){
+export function network(c,t,flow,left,right){
   c.save();c.globalCompositeOperation='lighter';
   for(let i=0;i<(flow?46:9);i++){
     const a=-2210+rand(i)*2540,b=a+160+440*rand(i+10);
+    if(b<left-24||a>right+24)continue;
     const y=flow?362+rand(13+i)*120:555+rand(13+i)*140;
     const height=flow?90+rand(i+51)*250:24+rand(i)*52;
     const warm=i%5===0,color=warm?'#ffb256':'#7cdbff';
@@ -51,9 +60,10 @@ export function network(c,t,flow){
   if(flow)for(let j=0;j<2;j++){
     const wave=x=>563+22*j+Math.sin(x*.013+t+j)*19+Math.sin(x*.056+t*1.7+j)*5;
     c.beginPath();
-    for(let x=-1600;x<480;x+=3)c.lineTo(x,wave(x));
+    for(let x=-1600;x<480;x+=3)if(x>=left-5&&x<=right+5)c.lineTo(x,wave(x));
     c.strokeStyle=j?'#ffaf51bf':'#92dcffc9';c.lineWidth=1.5;c.stroke();
     for(let x=-1560;x<480;x+=138){
+      if(x<left-14||x>right+14)continue;
       const y=wave(x);point(c,x,y,2,'#fff');light(c,x,y,13,j?'#ffbb6666':'#86eeff88');
     }
   }

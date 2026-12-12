@@ -1,5 +1,5 @@
 import {scenes,sceneAt,viewAt,start,end,position,clamp} from './inkwalk-route.js';
-import {createPainter} from './inkwalk-painter.js';
+import {createPainter} from './inkwalk-painter.js?v=2';
 
 const $=id=>document.getElementById(id);
 const canvas=$('street'),seek=$('seek'),play=$('play');
@@ -133,21 +133,53 @@ canvas.addEventListener('wheel',e=>{
 },{passive:false});
 
 resize();setAuto(automatic);refresh(0);
-createPainter(canvas).then(paint=>{
+createPainter(canvas).then(({paint,prepare,ready})=>{
+  let waiting=null,notice=0,previous=null;
+  function clearWait(){
+    waiting=null;clearTimeout(notice);
+    document.body.classList.remove('waiting');
+    canvas.removeAttribute('aria-busy');
+  }
+  function waitForScene(scene){
+    const key=scene.from+'-'+scene.to;
+    if(waiting===key)return;
+    clearWait();waiting=key;
+    canvas.setAttribute('aria-busy','true');
+    notice=setTimeout(()=>document.body.classList.add('waiting'),300);
+    Promise.all([prepare(scene.from),prepare(scene.to)]).catch(error=>{
+      if(waiting===key)showError(error);
+    });
+  }
   function tick(now){
     const dt=last?Math.min((now-last)/1000,.1):0;last=now;
-    advance(dt);
-    const scene=sceneAt(player.x),elapsed=reduced.matches&&!player.moving?0:dt;
+    if(!waiting)advance(dt);
+    const scene=sceneAt(player.x);
+    if(!ready.has(scene.from)||!ready.has(scene.to)){
+      // Keep the last street alive while buffering, even after a resize.
+      // A new seek can supersede this request.
+      waitForScene(scene);
+      if(previous&&!reduced.matches){
+        time+=dt;
+        paint(previous.player,previous.scene,time,dt);
+      }
+      requestAnimationFrame(tick);return;
+    }
+    if(waiting)clearWait();
+    const elapsed=reduced.matches&&!player.moving?0:dt;
     time+=elapsed;
     paint(player,scene,time,elapsed);
+    previous={player:{...player,moving:false,velocity:0},scene};
     refresh(scene.current);
     requestAnimationFrame(tick);
   }
   tick(performance.now());document.body.classList.add('ready');
   $('load').setAttribute('aria-hidden','true');
-}).catch(error=>{
+}).catch(showError);
+function showError(error){
   console.error(error);
+  document.body.classList.remove('ready','waiting');
+  $('load').removeAttribute('aria-hidden');
   $('load').querySelector('span').textContent='画卷加载失败';
   const retry=$('load').querySelector('button');
   retry.hidden=false;retry.onclick=()=>location.reload();
-});
+}

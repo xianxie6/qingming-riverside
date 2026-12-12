@@ -5,8 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>万象长街 · 清明上河</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles/inkwalk.css">
-  <link rel="preload" as="image" href="assets/inkwalk/dawn.webp">
+  <link rel="stylesheet" href="styles/inkwalk.css?v=2">
+  <link rel="preload" as="image" href="assets/inkwalk/dawn.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/inkwalk/human.webp">
+  <link rel="preload" as="image" href="assets/inkwalk/human-crowd.webp">
+  <link rel="preload" as="image" href="assets/boat.webp">
+  <link rel="modulepreload" href="src/inkwalk.js?v=2">
+  <link rel="modulepreload" href="src/inkwalk-painter.js?v=2">
+  <link rel="modulepreload" href="src/inkwalk-effects.js?v=2">
 </head>
 <body>
   <main>
@@ -44,8 +50,8 @@
   <script src="src/people-frames.js"></script>
   <script src="src/people-masks.js"></script>
   <script src="src/wardrobe.js"></script>
-  <script src="src/inhabitants.js"></script>
+  <script src="src/inhabitants.js?v=inkwalk2"></script>
   <script src="src/featured-characters.js"></script>
-  <script type="module" src="src/inkwalk.js"></script>
+  <script type="module" src="src/inkwalk.js?v=2"></script>
 </body>
 </html>

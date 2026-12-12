@@ -70,7 +70,8 @@
   }
 
   class Inhabitants {
-    constructor(){
+    constructor({firstWardrobe}={}){
+      this.firstWardrobe=firstWardrobe;
       this.season='spring';this.raining=false;
       this.art=new Image();this.ready=false;this.attention=new Map();this.visible=0;this.phaseSample=0;this.outfits=new Map();this.walkLayers=new WeakMap();this.residentFrames=new Map();this.hits=[];this.storyHands=new Map();
       this.assetsReady=new Promise((resolve,reject)=>{
@@ -79,7 +80,7 @@
       });
       // The scene observes this promise once its own artwork finishes loading.
       this.assetsReady.catch(()=>{});
-      this.art.src='assets/people-ink.webp';
+      this.art.src=firstWardrobe||'assets/people-ink.webp';
     }
     async prepare(){
       if(window.ScrollWorkshop)this.workshop=new window.ScrollWorkshop.Artists();
@@ -94,6 +95,13 @@
       // Animation surfaces are draw-only: let the browser accelerate their
       // mesh clips and composites. Pixel extraction above stays CPU-backed.
       this.motionContext=this.motionSurface.getContext('2d');this.mesh=new PeopleMesh();
+      // An alternate opening wardrobe already has full costumes. Don't create
+      // and upload the default ink outfits before that street comes into view.
+      if(this.firstWardrobe){
+        this.activeWardrobe={frames:this.frames,contacts:this.contacts};
+        if(this.workshop)await this.workshop.ready;
+        return;
+      }
       for(const p of [...population.residents,...population.walkers]){
         const texture=this.textureFor(p);
         if(this.mesh.active&&p.id.startsWith('walker-')){
@@ -200,7 +208,7 @@
       const base=this.frames[p.sprite],f=window.PEOPLE_FRAMES[p.sprite];
       const wardrobe=window.ScrollWardrobe,garment=wardrobe.garments[p.sprite],palette=wardrobe.palettes[p.outfit];
       const texture=document.createElement('canvas');texture.width=base.width;texture.height=base.height;
-      const c=texture.getContext('2d');c.drawImage(base,0,0);c.save();c.translate(-f.x,-f.y);
+      const c=texture.getContext('2d',this.firstWardrobe?{willReadFrequently:true}:undefined);c.drawImage(base,0,0);c.save();c.translate(-f.x,-f.y);
       for(const part of ['upper','lower']){
         c.beginPath();garment[part].forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
         c.globalCompositeOperation='color';c.fillStyle=palette[part];c.globalAlpha=1;c.fill();
@@ -224,7 +232,7 @@
       const wardrobe=window.ScrollWardrobe,f=window.PEOPLE_FRAMES[p.sprite];
       const garment=wardrobe.workerRobes[this.season]??wardrobe.workerRobes.spring;
       const texture=document.createElement('canvas');texture.width=base.width;texture.height=base.height;
-      const c=texture.getContext('2d');c.drawImage(base,0,0);c.save();c.translate(-f.x,-f.y);
+      const c=texture.getContext('2d',this.firstWardrobe?{willReadFrequently:true}:undefined);c.drawImage(base,0,0);c.save();c.translate(-f.x,-f.y);
       c.beginPath();
       for(const polygon of [garment.outline,...garment.skin]){
         polygon.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
