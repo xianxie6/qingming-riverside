@@ -1,4 +1,4 @@
-import {scenes,viewAt} from './inkwalk-route.js';
+import {scenes,viewAt} from './inkwalk-route.js?v=3';
 import {blueprint,network,atmosphere,reveal} from './inkwalk-effects.js?v=2';
 
 const {ScrollWorld:world,ScrollMovement:move,ScrollFeatured:featured}=window;

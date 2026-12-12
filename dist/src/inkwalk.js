@@ -1,5 +1,5 @@
-import {scenes,sceneAt,viewAt,start,end,position,clamp} from './inkwalk-route.js';
-import {createPainter} from './inkwalk-painter.js?v=2';
+import {scenes,sceneAt,viewAt,start,end,position,clamp,autoSpeed} from './inkwalk-route.js?v=3';
+import {createPainter} from './inkwalk-painter.js?v=3';
 
 const $=id=>document.getElementById(id);
 const canvas=$('street'),seek=$('seek'),play=$('play');
@@ -62,10 +62,10 @@ function refresh(i){
   seek.style.setProperty('--progress',position(player.x)*100+'%');
   seek.setAttribute('aria-valuetext',scenes[i].place+' '+Math.round(position(player.x)*100)+'%');
 }
-function advance(dt){
+function advance(dt,ready){
   const dir=input.direction||(automatic?1:0);
   const step=window.ScrollMovement.stepWalk(player.x,player.velocity,dt,{
-    direction:dir,goal,speed:automatic?104:137,min:start,max:end
+    direction:dir,goal,speed:automatic?autoSpeed(player.x,ready):137,min:start,max:end
   });
   const delta=step.x-player.x;
   player.x=step.x;player.velocity=step.velocity;player.moving=Math.abs(delta)>.001;
@@ -152,7 +152,7 @@ createPainter(canvas).then(({paint,prepare,ready})=>{
   }
   function tick(now){
     const dt=last?Math.min((now-last)/1000,.1):0;last=now;
-    if(!waiting)advance(dt);
+    if(!waiting)advance(dt,ready);
     const scene=sceneAt(player.x);
     if(!ready.has(scene.from)||!ready.has(scene.to)){
       // Keep the last street alive while buffering, even after a resize.

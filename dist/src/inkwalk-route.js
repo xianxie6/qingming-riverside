@@ -13,9 +13,17 @@ export const start=scenes[0].at, end=4279;
 export const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export const position=x=>clamp((x-start)/(end-start),0,1);
 
+const radius=68;
+// Give pending art a little more travel time on a slow connection. Keep
+// moving toward the boundary so an actual failure can still surface there.
+export function autoSpeed(x,ready){
+  const next=scenes.findIndex((s,i)=>i>0&&s.at>x&&!ready.has(i));
+  if(next<0)return 104;
+  return clamp((scenes[next].at-radius-x)/4,19,104);
+}
+
 // Sample the same wipe in either direction. No timer or mode history is involved.
 export function sceneAt(x){
-  const radius=68;
   const i=scenes.findLastIndex(s=>s.at<=x+radius);
   if(i<=0)return {from:0,to:0,mix:0,current:0};
   const u=clamp((x-scenes[i].at+radius)/(2*radius),0,1);

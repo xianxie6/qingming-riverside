@@ -139,7 +139,7 @@
     }
     async loadWardrobe(source){
       const image=await new Promise((resolve,reject)=>{
-        const image=new Image(),timer=setTimeout(()=>reject(new Error('季节服装素材载入超时')),25000);
+        const image=new Image(),timer=setTimeout(()=>reject(new Error('季节服装素材载入超时')),this.firstWardrobe?90000:25000);
         image.onload=()=>{clearTimeout(timer);resolve(image);};
         image.onerror=()=>{clearTimeout(timer);reject(new Error('季节服装素材载入失败'));};
         image.src=source;
