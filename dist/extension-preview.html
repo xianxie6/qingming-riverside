@@ -7,6 +7,37 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles/extension-preview.css?v=home-1">
   <link rel="stylesheet" href="styles/extension-flower-shop.css?v=flowers-6">
+  <!-- Start the painted panels and the whole module graph at once instead of
+       discovering them import by import (keep these URLs in step with the imports). -->
+  <link rel="preload" as="image" href="assets/extension-preview/west-far.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/extension-preview/west-near.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/district-west-fast.webp">
+  <link rel="preload" as="image" href="assets/street-empty-fast.webp">
+  <link rel="preload" as="image" href="assets/district-east-fast.webp">
+  <link rel="preload" as="image" href="assets/extension-preview/center-east-seam-repaired-v1.webp">
+  <link rel="preload" as="image" href="assets/extension-preview/east-near.webp">
+  <link rel="preload" as="image" href="assets/extension-preview/east-far.webp">
+  <link rel="modulepreload" href="src/extension-preview.js?v=haul-19">
+  <link rel="modulepreload" href="src/extension-people.js?v=haul-10">
+  <link rel="modulepreload" href="src/extension-motion.js?v=limited-20">
+  <link rel="modulepreload" href="src/extension-workshop-state.js?v=haul-2">
+  <link rel="modulepreload" href="src/extension-workshop.js?v=haul-11">
+  <link rel="modulepreload" href="src/extension-limited-animation.js?v=limited-16">
+  <link rel="modulepreload" href="src/extension-flower-shop.js?v=flowers-7">
+  <link rel="modulepreload" href="src/water-three.js?v=6-river-fade">
+  <link rel="modulepreload" href="src/mill-wheel.js?v=4">
+  <link rel="modulepreload" href="src/river-boats.js?v=9">
+  <link rel="modulepreload" href="src/boat-song.js?v=4">
+  <link rel="modulepreload" href="src/extension-fields.js?v=breeze-3">
+  <link rel="modulepreload" href="src/extension-people-data.js?v=people-4">
+  <link rel="modulepreload" href="src/extension-people-layout.js?v=haul-3">
+  <link rel="modulepreload" href="src/extension-puppet.js?v=limited-12">
+  <link rel="modulepreload" href="src/extension-walkers.js?v=limited-16">
+  <link rel="modulepreload" href="src/extension-flower-customers.js?v=customers-3">
+  <link rel="modulepreload" href="src/extension-flower-street.js?v=street-4">
+  <link rel="modulepreload" href="src/extension-flower-state.js?v=flowers-3">
+  <link rel="modulepreload" href="vendor/three.module.js">
+  <link rel="modulepreload" href="vendor/three.core.js">
 </head>
 <body>
   <header>
@@ -20,7 +51,7 @@
     </div>
   </header>
   <main>
-    <div class="scene-label"><span id="areaKind">新增 · 西郊</span><strong id="areaName">菜园村居</strong></div>
+    <div class="scene-label"><span id="areaKind">新增 · 西郊</span><strong id="areaName">西郊田畴</strong></div>
     <div class="tour-controls">
       <span class="tour-direction">从左至右</span>
       <button id="autoplay" aria-pressed="false" aria-controls="scroll" aria-label="从左至右播放游览画卷" disabled>
@@ -54,10 +85,10 @@
     </div>
     <div id="map" role="group" aria-label="全卷缩略图，点击定位"><canvas id="minimap"></canvas><div id="viewbox"></div><div class="old-range" aria-hidden="true"></div></div>
     <nav aria-label="街区定位">
-      <button data-x="-4650">田畴</button><button data-x="-2970" aria-current="location">菜园</button><button data-x="-1450">水磨</button><button data-x="1020">街市虹桥</button><button data-x="3360">城门</button><button data-x="5100">仓场</button><button data-x="6720">柳岸花肆</button>
+      <button data-x="-4650" aria-current="location">田畴</button><button data-x="-2970">菜园</button><button data-x="-1450">水磨</button><button data-x="1020">街市虹桥</button><button data-x="3360">城门</button><button data-x="5100">仓场</button><button data-x="6720">柳岸花肆</button>
     </nav>
   </footer>
   <script src="src/bridge-railing.js"></script>
-  <script type="module" src="src/extension-preview.js?v=haul-11"></script>
+  <script type="module" src="src/extension-preview.js?v=haul-19"></script>
 </body>
 </html>

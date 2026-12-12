@@ -1,13 +1,14 @@
-import {createStreetPeople,population} from './extension-people.js?v=haul-6';
-import {createStreetSound} from './extension-motion.js?v=limited-16';
+import {createStreetPeople,population} from './extension-people.js?v=haul-10';
+import {createStreetSound} from './extension-motion.js?v=limited-20';
 import {createWorkshopState,CRANE,INN} from './extension-workshop-state.js?v=haul-2';
 import {createStreetWorkshop} from './extension-workshop.js?v=haul-11';
 import {decoded} from './extension-limited-animation.js?v=limited-16';
 import {createFlowerShop} from './extension-flower-shop.js?v=flowers-7';
 import {ThreeWaterRenderer} from './water-three.js?v=6-river-fade';
 import {MillWheel} from './mill-wheel.js?v=4';
-import {createRiverBoats} from './river-boats.js?v=8';
-import {createBoatSong} from './boat-song.js?v=2';
+import {createRiverBoats} from './river-boats.js?v=9';
+import {createBoatSong} from './boat-song.js?v=4';
+import {createFieldAmbience} from './extension-fields.js?v=breeze-3';
 const MIN=-5430,MAX=7602,SPAN=MAX-MIN,H=724,OVERLAP=100;
 const panels=[
   {id:'west-far',x:MIN,w:1729,displayHeight:760,src:'assets/extension-preview/west-far.webp',name:'西郊田畴',kind:'新增 · 西郊'},
@@ -26,7 +27,7 @@ const requestedCenter=Number(new URLSearchParams(location.search).get('at')??NaN
 const sceneParam=new URLSearchParams(location.search).get('scene');
 let activeScene=sceneParam==='inn'?'inn':'warehouse';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)'),sound=createStreetSound();
-const state={center:Number.isFinite(requestedCenter)?requestedCenter:sceneParam==='warehouse'?CRANE.x:sceneParam==='inn'?INN.guestX:-2900,zoom:sceneParam?1.3:1,overview:false,seams:false,people:true,auto:false,tourStarted:false,tourComplete:false,ready:false,width:0,height:0,scale:1,left:MIN,top:0,focusY:H/2,flight:null};
+const state={center:Number.isFinite(requestedCenter)?requestedCenter:sceneParam==='warehouse'?CRANE.x:sceneParam==='inn'?INN.guestX:MIN,zoom:sceneParam?1.3:1,overview:false,seams:false,people:true,auto:false,tourStarted:false,tourComplete:false,ready:false,width:0,height:0,scale:1,left:MIN,top:0,focusY:H/2,flight:null};
 state.motion=!reducedMotion.matches;
 // Each scene opens close enough to read the hook, the sack and the curtain.
 const SCENE_VIEW={warehouse:{center:CRANE.x+15,focusY:340,zoom:2.2},inn:{center:INN.guestX,focusY:400,zoom:2.2}};
@@ -45,6 +46,7 @@ const water=new ThreeWaterRenderer({bankY:542,bankStep:{x:4244,y:549},fadeY:H}),
 const boats=createRiverBoats({min:MIN,max:MAX,lanes:[{y:640,speed:9,direction:1,scale:1.75,count:5,singer:1},{y:700,speed:6.5,direction:-1,scale:1.95,count:4}]});
 boats.ready.then(()=>invalidate(),()=>{});
 const song=createBoatSong();
+const fields=createFieldAmbience({panel:()=>panels[0]});
 function drawRiver(target,left,right){
  const viewY=-state.top/state.scale;
  if(water.active){
@@ -119,7 +121,7 @@ function draw(){
   }
   ctx.drawImage(backdrop,0,0,state.width,state.height);ctx.save();ctx.translate(-state.left*state.scale,state.top);ctx.scale(state.scale,state.scale);
   const right=state.left+state.width/state.scale;
-  if(!state.overview)drawRiver(ctx,state.left,right);
+  if(!state.overview){drawRiver(ctx,state.left,right);fields.draw(ctx,state.left,right,waterTime);}
   drawResidents(ctx,state.left,right,true);
   workshop.draw(ctx,state.left,right,{overview:state.overview,people:state.people});
   if(!state.overview)boats.draw(ctx,waterTime,state.left,right);
@@ -159,7 +161,10 @@ function render(t){frame=0;if(document.hidden||flowerShop.isOpen){last=t;return;
   // Water, the wheel and boats keep moving even with people hidden.
   const flowing=state.ready&&state.motion&&!state.overview;
   if(flowing)waterTime+=dt;
-  song.update({boat:boats.singerAt(waterTime),left:state.left,right:state.left+state.width/state.scale,playing:flowing});
+  const singer=boats.singerAt(waterTime);
+  // The pipa is heard only once she has started playing for the visitor.
+  song.update({boat:singer?.performing&&singer.time>=0?singer:null,left:state.left,right:state.left+state.width/state.scale,playing:flowing});
+  sound.duck(song.level);
   if(state.flight)stepFlight(dt);
   if(state.auto&&state.ready){state.center+=dt*155/state.scale;dirty=true;}
   const bubbleActive=bubbleUntil>0;
@@ -182,11 +187,18 @@ function worldPoint(e){const r=stage.getBoundingClientRect();return {x:state.lef
 function setMotion(on){state.motion=on;$('#motion').setAttribute('aria-pressed',String(on));$('#motion .label').textContent=on?'暂停人物':'开启动画';last=performance.now();invalidate();}
 $('#motion').addEventListener('click',()=>setMotion(!state.motion));setMotion(state.motion);
 reducedMotion.addEventListener('change',e=>setMotion(!e.matches));
-function setSound(want){const on=sound.set(want);song.set(on);const b=$('#sound');b.setAttribute('aria-pressed',String(on));b.querySelector('.label').textContent=on?'音效已开':'开启音效';return on;}
-// Fly to the pipa boat, a little ahead of it, and turn the sound on.
-function findSinger(){const b=boats.singerAt(waterTime);if(!b||!state.ready)return;setSound(true);cancelProp();stop();leaveOverview();geometry();state.flight={from:{center:state.center,focusY:state.focusY,zoom:state.zoom},to:{center:b.x+b.direction*14,focusY:600,zoom:1.8},t:0};last=performance.now();$('#interactionStatus').textContent='镜头来到河上的弹唱船，琵琶声渐近。';invalidate();}
+// Sound starts on; a visitor who turns it off keeps it off on later visits.
+const SOUND_KEY='qingming-spring-sound';
+function rememberSound(on){try{localStorage.setItem(SOUND_KEY,on?'on':'off');}catch{}}
+function soundPreferred(){try{return localStorage.getItem(SOUND_KEY)!=='off';}catch{return true;}}
+// `auto` (page load) leaves the pipa's audio graph for the first real gesture.
+function setSound(want,{auto=false}={}){const on=sound.set(want);if(!auto)song.set(on);if(!on)boats.rest();const b=$('#sound');b.setAttribute('aria-pressed',String(on));b.querySelector('.label').textContent=on?'音效已开':'开启音效';return on;}
+// Fly to the pipa boat, a little ahead of it, and turn the sound on. She
+// starts playing as the camera arrives; until then only the stream is heard.
+function findSinger(){const b=boats.singerAt(waterTime);if(!b||!state.ready)return;setSound(true);if(!boats.performing)boats.perform(waterTime+(reducedMotion.matches?0:FLIGHT_TIME));cancelProp();stop();leaveOverview();geometry();state.flight={from:{center:state.center,focusY:state.focusY,zoom:state.zoom},to:{center:b.x+b.direction*14,focusY:600,zoom:1.8},t:0};last=performance.now();$('#interactionStatus').textContent='镜头来到河上的弹唱船，船娘抱起琵琶弹唱起来。';invalidate();}
 $('#findSinger').addEventListener('click',findSinger);
-$('#sound').addEventListener('click',e=>setSound(e.currentTarget.getAttribute('aria-pressed')!=='true'));
+$('#sound').addEventListener('click',e=>rememberSound(setSound(e.currentTarget.getAttribute('aria-pressed')!=='true')));
+setSound(soundPreferred(),{auto:true});
 $('#greet').addEventListener('click',greetNearby);
 for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>{focus(Number(b.dataset.x));state.focusY=H/2;});
 $('#seams').addEventListener('click',e=>{state.seams=!state.seams;e.currentTarget.setAttribute('aria-pressed',String(state.seams));invalidate();});
@@ -286,8 +298,14 @@ new ResizeObserver(layout).observe(stage);layout();
 // The scroll opens once its painted panels are in; workshop props and figures
 // fill in afterwards without holding the loading screen.
 workshop.ready.catch(error=>{$('#loading').hidden=false;$('#loading').textContent='市井小戏素材未载入，请刷新重试';console.error('Street preview assets failed',error);});
-const assets=[...panels,...repairs],loaded=await Promise.allSettled(assets.map(load));openScroll();
-const failed=loaded.map((r,i)=>r.status==='rejected'?assets[i].name:null).filter(Boolean);
-if(failed.length){$('#loading').textContent=`${failed.join('、')}未载入，请刷新重试`;console.error('Street preview assets failed',failed);}else{$('#loading').hidden=true;state.ready=true;$('#autoplay').disabled=false;$('#findSinger').disabled=false;document.body.dataset.ready='true';invalidate();}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelProp();pointers.clear();pinch=null;stage.classList.remove('dragging');stop();sound.suspend();song.suspend();if(frame)cancelAnimationFrame(frame);frame=0;}else{last=performance.now();invalidate();}});
+// Open as soon as the panels in the first view are painted; the rest of the
+// scroll keeps loading behind it, then props and figures follow.
+const assets=[...panels,...repairs],tasks=assets.map(load);
+const report=(results,list)=>{const failed=results.map((r,i)=>r.status==='rejected'?list[i].name:null).filter(Boolean);if(failed.length){$('#loading').hidden=false;$('#loading').textContent=`${failed.join('、')}未载入，请刷新重试`;console.error('Street preview assets failed',failed);}return !failed.length;};
+geometry();
+const firstView=assets.filter(p=>p.x+p.w>state.left-OVERLAP&&p.x<state.left+state.width/state.scale+OVERLAP);
+if(report(await Promise.allSettled(firstView.map(p=>tasks[assets.indexOf(p)])),firstView)){$('#loading').hidden=true;state.ready=true;$('#autoplay').disabled=false;$('#findSinger').disabled=false;invalidate();}
+const loaded=await Promise.allSettled(tasks);openScroll();
+if(report(loaded,assets)&&state.ready)document.body.dataset.ready='true';
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelProp();pointers.clear();pinch=null;stage.classList.remove('dragging');stop();sound.suspend();song.suspend();if(frame)cancelAnimationFrame(frame);frame=0;}else{last=performance.now();sound.resume();invalidate();}});
 residents.ready.then(results=>{const failed=results.filter(r=>r.status==='rejected').length;document.body.dataset.peopleReady=String(!failed);$('#populationStatus').textContent=failed?`人物载入 ${residents.count}/${population.count} 人，请刷新重试`:`市井人物 · ${residents.count} 人`;if(failed)console.error('Character atlases failed',failed);invalidate();});

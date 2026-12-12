@@ -25,3 +25,10 @@
  .entry-body small{font-size:10px;letter-spacing:.06em}
 }
 @media(prefers-reduced-motion:reduce){.entry-card{transition:none}.entry-card:hover{transform:none}}
+@media(max-height:565px) and (min-width:601px){
+ .atlas-module-links{display:grid;width:min(560px,90vw);grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+ .entry-card{height:52px;grid-template-columns:66px 1fr}
+ .entry-body{padding:0 0 0 10px;gap:1px}
+ .entry-body b{font-size:16px}
+ .creator-links{margin-top:2px}
+}

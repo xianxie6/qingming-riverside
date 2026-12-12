@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>万象长街 · 清明上河</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles/inkwalk.css">
+  <link rel="preload" as="image" href="assets/inkwalk/dawn.webp">
+</head>
+<body>
+  <main>
+    <canvas id="street" tabindex="0" aria-label="万象长街。左右键、A 和 D 行走，点按前往，拖动或滚轮移动，空格播放或暂停，H 隐藏界面。"></canvas>
+    <header>
+      <a href="index.html" aria-label="返回清明上河首页"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>清明上河</a>
+      <div class="tools">
+        <button id="sound" title="汴河环境声" aria-label="汴河环境声" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="playing" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+        <button id="hide" title="隐藏界面 (H)" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+      </div>
+    </header>
+    <footer>
+      <section aria-live="polite">
+        <span id="number"></span>
+        <div><p id="place"></p><h1 id="name"></h1></div>
+      </section>
+      <div class="rail">
+        <input type="range" id="seek" aria-label="沿街行走位置" step="1">
+        <nav id="stops" aria-label="直达画风"></nav>
+      </div>
+      <div class="transport">
+        <button id="prev" aria-label="上一段" title="上一段"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button id="play" aria-label="暂停行走"><svg viewBox="0 0 24 24"><path class="playing" d="M9 6v12M15 6v12"/><path class="muted" d="M7 5v14l11-7Z"/></svg></button>
+        <button id="next" aria-label="下一段" title="下一段"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </footer>
+    <div id="load" role="status"><strong>万象长街</strong><span>正在展开画卷</span><button hidden>重新加载</button></div>
+  </main>
+  <audio src="assets/audio/day-ambience.mp3" preload="none" loop></audio>
+  <script src="src/world.js"></script>
+  <script src="src/movement.js"></script>
+  <script src="src/population.js"></script>
+  <script src="src/street-life.js"></script>
+  <script src="src/street-details.js"></script>
+  <script src="src/people-frames.js"></script>
+  <script src="src/people-masks.js"></script>
+  <script src="src/wardrobe.js"></script>
+  <script src="src/inhabitants.js"></script>
+  <script src="src/featured-characters.js"></script>
+  <script type="module" src="src/inkwalk.js"></script>
+</body>
+</html>
