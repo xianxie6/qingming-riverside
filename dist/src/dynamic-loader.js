@@ -5,7 +5,7 @@
     'sound.js?v=10.6-festival','water.js?v=1.3','movement.js?v=8.4-workshop','population.js?v=6.7-workshop',
     'street-life.js?v=9.1','street-details.js?v=8.2-pottery','bridge-event.js?v=9.2',
     'bridge-art.js?v=9.2','people-frames.js','people-masks.js','wardrobe.js?v=5.3-whole-robes',
-    'workshop-actors.js?v=3-webp','inhabitants.js?v=29-textures','featured-characters.js?v=10-textures','districts.js?v=8-visible-wheel'
+    'workshop-actors.js?v=3-webp','inhabitants.js?v=30-stream','featured-characters.js?v=10-textures','districts.js?v=9-banks'
   ];
   let loading=null;
   let sceneStarted=false;
@@ -42,7 +42,7 @@
       const ready=new Promise((resolve,reject)=>{
         const success=()=>resolve();
         const failure=()=>reject(new Error('Scene assets failed to load'));
-        const timer=setTimeout(()=>reject(new Error('Scene loading timed out')),30000);
+        const timer=setTimeout(()=>reject(new Error('Scene loading timed out')),90000);
         cleanup=()=>{clearTimeout(timer);removeEventListener('atlas-ready',success);removeEventListener('atlas-error',failure);};
         addEventListener('atlas-ready',success,{once:true});
         addEventListener('atlas-error',failure,{once:true});

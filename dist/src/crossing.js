@@ -7,6 +7,11 @@
   function warmCrossing(){
     if(warmed||location.protocol==='file:'||navigator.connection?.saveData)return;
     warmed=true;
+    // The bridge needs both banks even when the street camera only sees the center.
+    for(const side of ['west','east']){
+      const link=document.createElement('link');link.rel='preload';link.as='image';link.crossOrigin='anonymous';
+      link.href=`assets/district-${side}-fast.webp`;document.head.append(link);
+    }
     window.warmQingmingScene?.();
     const modules=['crossing-three.js?v=26-shared','crossing-world.js?v=21-shared',
       'crossing-water.js?v=22-river','crossing-traces.js?v=2-performance',
@@ -14,7 +19,7 @@
       'crossing-quality.js','crossing-details.js?v=19-grip-depth','crossing-hero.js?v=17-particle-cache'];
     for(const src of modules){const link=document.createElement('link');link.rel='modulepreload';link.href=`src/${src}`;document.head.append(link);}
     for(const name of ['river-forward-v1','river-summer','courtyard-painted-v2','painter-v2']){
-      const link=document.createElement('link');link.rel='preload';link.as='image';link.crossOrigin='anonymous';link.fetchPriority='low';link.href=`assets/crossing-${name}.webp`;document.head.append(link);
+      const link=document.createElement('link');link.rel='preload';link.as='image';link.crossOrigin='anonymous';link.fetchPriority=name.startsWith('river-')?'auto':'low';link.href=`assets/crossing-${name}.webp`;document.head.append(link);
     }
   }
   for(const event of ['pointerenter','pointerdown','focus'])entry.addEventListener(event,warmCrossing,{passive:true});
@@ -106,10 +111,13 @@
       if(signal.aborted||leaving)return;
       // The river shader uses ScrollWater from the classic street scripts.
       // A fast module cache can win this race on a cold visit.
+      if(!leaving)status.textContent='正在铺开两岸街景…';
       await window.qingmingScriptsReady;
       if(signal.aborted||leaving)return;
+      status.textContent='正在绘制桥身与水面…';
       visual=await createCrossing(dialog,signal);
       if(signal.aborted||leaving){dispose();return;}
+      dialog.classList.add('crossing-rendered');
       dialog.querySelector('#crossingAuto').disabled=false;dialog.querySelector('#crossingSeek').disabled=false;
       await visual.play(({title,hint,progress,meeting:atMeeting,departing})=>{
         if(leaving)return;

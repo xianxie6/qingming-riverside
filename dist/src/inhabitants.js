@@ -83,6 +83,8 @@
       this.art.src=firstWardrobe||'assets/people-ink.webp';
     }
     async prepare(){
+      // The two western weavers can use their resident sprites until the
+      // dedicated artwork arrives. A slow optional atlas must not block entry.
       if(window.ScrollWorkshop)this.workshop=new window.ScrollWorkshop.Artists();
       let sliceStart=performance.now();
       const yieldToBrowser=async()=>{
@@ -99,7 +101,6 @@
       // and upload the default ink outfits before that street comes into view.
       if(this.firstWardrobe){
         this.activeWardrobe={frames:this.frames,contacts:this.contacts};
-        if(this.workshop)await this.workshop.ready;
         return;
       }
       for(const p of [...population.residents,...population.walkers]){
@@ -110,7 +111,6 @@
         }
         await yieldToBrowser();
       }
-      if(this.workshop)await this.workshop.ready;
     }
     async prepareFrames(image){
       let sliceStart=performance.now();

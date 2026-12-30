@@ -14,9 +14,9 @@
         return this.pending.get(side);
       }
       const image=this[side],src=`assets/district-${side}-fast.webp`;
-      image.fetchPriority=priority;image.decoding='async';
+      image.crossOrigin='anonymous';image.fetchPriority=priority;image.decoding='async';
       const pending=new Promise((resolve,reject)=>{
-        const timer=setTimeout(()=>reject(new Error(`Timed out loading ${src}`)),20000);
+        const timer=setTimeout(()=>reject(new Error(`Timed out loading ${src}`)),90000);
         image.onload=async()=>{
           try{
             if(image.decode)await image.decode();
