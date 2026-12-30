@@ -1,26 +1,21 @@
 (() => {
   'use strict';
   const entry=document.querySelector('#crossingEntry');
-  // Fetch dependency layers together on intent, before the modal needs them.
-  // Preload only: creating WebGL contexts and preparing particles stays on entry.
-  let warmed=false;
+  // Both requests start together. The build adds the shared renderer chunk.
+  const firstModules=["renderer-R5X2NLFO.js",'crossing-three.js?v=27-first'];
+  let art;
+  function fetchArt(){
+    if(!art)art=fetch('assets/crossing-start-v1.json',{priority:'high'})
+      .then(r=>{if(!r.ok)throw Error('Bridge artwork unavailable');return r.json();})
+      .catch(()=>{art=null;return null;});
+    return art;
+  }
   function warmCrossing(){
-    if(warmed||location.protocol==='file:'||navigator.connection?.saveData)return;
-    warmed=true;
-    // The bridge needs both banks even when the street camera only sees the center.
-    for(const side of ['west','east']){
-      const link=document.createElement('link');link.rel='preload';link.as='image';link.crossOrigin='anonymous';
-      link.href=`assets/district-${side}-fast.webp`;document.head.append(link);
+    if(art||location.protocol==='file:'||navigator.connection?.saveData||typeof fetch!=='function')return;
+    for(const src of firstModules){
+      const link=document.createElement('link');link.rel='modulepreload';link.href='src/'+src;document.head.append(link);
     }
-    window.warmQingmingScene?.();
-    const modules=['crossing-three.js?v=26-shared','crossing-world.js?v=21-shared',
-      'crossing-water.js?v=22-river','crossing-traces.js?v=2-performance',
-      'crossing-courtyard.js?v=18-compile','crossing-motion.js?v=13-soft',
-      'crossing-quality.js','crossing-details.js?v=19-grip-depth','crossing-hero.js?v=17-particle-cache'];
-    for(const src of modules){const link=document.createElement('link');link.rel='modulepreload';link.href=`src/${src}`;document.head.append(link);}
-    for(const name of ['river-forward-v1','river-summer','courtyard-painted-v2','painter-v2']){
-      const link=document.createElement('link');link.rel='preload';link.as='image';link.crossOrigin='anonymous';link.fetchPriority=name.startsWith('river-')?'auto':'low';link.href=`assets/crossing-${name}.webp`;document.head.append(link);
-    }
+    fetchArt();
   }
   for(const event of ['pointerenter','pointerdown','focus'])entry.addEventListener(event,warmCrossing,{passive:true});
   let active=null,musicEnabled=true;
@@ -43,9 +38,16 @@
       soundButton.setAttribute('aria-pressed',String(audible));
     }});
     soundButton.addEventListener('click',()=>{music.toggle();musicEnabled=music.enabled;});
-    document.addEventListener('visibilitychange',()=>music.setActive(!document.hidden),{signal});
-    // Start in the entry gesture so mobile browsers can authorize playback.
-    music.setActive(!document.hidden);
+    // Keep the full music track off the first-frame path. Mobile browsers may
+    // require another gesture when playback starts after the renderer is ready.
+    let musicStarted=false;
+    function startMusic(){
+      if(!musicStarted||music.blocked){musicStarted=true;music.setActive(!document.hidden);}
+    }
+    for(const event of ['click','pointerdown','keydown'])dialog.addEventListener(event,e=>{
+      if(e.target!==soundButton&&visual&&!leaving)startMusic();
+    },{signal});
+    document.addEventListener('visibilitychange',()=>music.setActive(musicStarted&&!document.hidden),{signal});
     const atlas=document.querySelector('#atlas');atlas.classList.add('crossing-active');
     const status=dialog.querySelector('#crossingStatus'),skip=dialog.querySelector('#crossingSkip');
     let visual=null,leaving=false,committing=false,done=false,failed=false,welcoming=false;
@@ -82,19 +84,36 @@
     dialog.querySelector('#crossingCancel').addEventListener('click',()=>{if(!committing)close();});
     addEventListener('hashchange',close,{signal});
     addEventListener('pagehide',close,{signal});
-    const ready=window.loadQingmingScene().then(()=>window.prepareQingmingEntry(1560));
-    let loadError=null;const prepared=ready.catch(error=>{loadError=error;});
+    let prepared,loadError=null;
+    function prepareStreet(){
+      if(prepared)return prepared;
+      // Wide cameras can already see the east district at the bridge.
+      if(typeof innerWidth==='number'&&innerWidth/innerHeight*724*.56>2072-1560&&!document.body.classList.contains('ready')){
+        const link=document.createElement('link');link.rel='preload';link.as='image';link.crossOrigin='anonymous';
+        link.href='assets/district-east-fast.webp';document.head.append(link);
+      }
+      return prepared=window.loadQingmingScene().then(()=>window.prepareQingmingEntry(1560))
+        .then(()=>{if(!signal.aborted)return window.primeQingmingBridge?.(signal);})
+        .catch(error=>{loadError=error;});
+    }
     async function enter(){
       if(leaving||signal.aborted)return;
       leaving=true;welcome.hidden=true;skip.disabled=true;dialog.querySelector('#crossingAuto').disabled=true;dialog.querySelector('#crossingSeek').disabled=true;status.textContent='虹桥将至，正在展开街市…';
-      await prepared;
+      await prepareStreet();
       if(signal.aborted)return;
       if(loadError){fail();return;}
+      // Hold the last rendered frame on the compositor during the dissolve.
+      // This frees the GPU for the first street frame without blanking the bridge.
+      visual?.hold?.();
       committing=true;
       dialog.querySelector('#crossingCancel').disabled=true;
       const entered=await window.AtlasTour.enterBridge();
       if(signal.aborted)return;
       if(!entered){fail();return;}
+      if(visual&&typeof requestAnimationFrame==='function'){
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        if(signal.aborted)return;
+      }
       dialog.classList.add('crossing-leaving');
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){close();return;}
       setTimeout(close,720);
@@ -107,18 +126,19 @@
     skip.addEventListener('click',()=>{if(failed)location.reload();else void enter();});
     try{
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){await enter();return;}
-      const {createCrossing}=await import('./crossing-three.js?v=26-shared');
+      const painting=typeof fetch==='function'?fetchArt():null;
+      const {createCrossing}=await import('./crossing-three.js?v=27-first');
       if(signal.aborted||leaving)return;
-      // The river shader uses ScrollWater from the classic street scripts.
-      // A fast module cache can win this race on a cold visit.
-      if(!leaving)status.textContent='正在铺开两岸街景…';
-      await window.qingmingScriptsReady;
+      status.textContent='正在铺开两岸街景…';
+      const pack=await painting;
       if(signal.aborted||leaving)return;
       status.textContent='正在绘制桥身与水面…';
-      visual=await createCrossing(dialog,signal);
+      visual=await createCrossing(dialog,signal,pack);
       if(signal.aborted||leaving){dispose();return;}
       dialog.classList.add('crossing-rendered');
       dialog.querySelector('#crossingAuto').disabled=false;dialog.querySelector('#crossingSeek').disabled=false;
+      prepareStreet();
+      startMusic();
       await visual.play(({title,hint,progress,meeting:atMeeting,departing})=>{
         if(leaving)return;
         if(!departing)meeting(Boolean(atMeeting));

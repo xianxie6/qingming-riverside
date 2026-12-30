@@ -21,7 +21,7 @@
 /* Three-dimensional timber bridge: the controls stay outside the hero silhouette. */
 #crossingDialog{background:#e2d4b6;touch-action:none;--crossing-mist:0}
 #crossingDialog::after{content:'';position:absolute;inset:0;background:#e2d4b6;opacity:var(--crossing-mist);pointer-events:none;z-index:1}
-#crossingDialog.crossing-rendered canvas{opacity:1}
+#crossingDialog.crossing-rendered canvas{opacity:1;transition:opacity .23s ease}
 #crossingDialog canvas{touch-action:none;cursor:grab}
 #crossingDialog canvas:active{cursor:grabbing}
 .crossing-caption{top:90px;left:36px;right:auto;text-align:left;z-index:2;text-shadow:0 1px 20px #e7e7d8}

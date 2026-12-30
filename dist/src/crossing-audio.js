@@ -3,7 +3,7 @@
   class CrossingAudio {
     constructor({enabled=true,onChange=()=>{}}={}) {
       this.audio=new Audio('assets/audio/crossing-background.mp3');
-      this.audio.loop=true;this.audio.volume=.38;this.audio.preload='auto';
+      this.audio.loop=true;this.audio.volume=.38;this.audio.preload='none';
       this.enabled=enabled;this.active=false;this.blocked=false;this.disposed=false;
       this.onChange=onChange;this.revision=0;
       this.error=()=>{if(!this.disposed){this.blocked=true;this.onChange();}};
@@ -21,7 +21,7 @@
       const revision=++this.revision;
       if(!this.enabled||!this.active){this.audio.pause();this.onChange();return;}
       this.blocked=false;
-      // Called synchronously from the entry click, before scene loading awaits.
+      // A browser that requires a gesture can retry from the journey controls.
       try {
         const playing=this.audio.play();
         Promise.resolve(playing).then(()=>{

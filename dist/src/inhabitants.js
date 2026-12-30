@@ -70,17 +70,17 @@
   }
 
   class Inhabitants {
-    constructor({firstWardrobe}={}){
-      this.firstWardrobe=firstWardrobe;
+    constructor({firstWardrobe,bakedAtlas,bakedContacts}={}){
+      this.firstWardrobe=firstWardrobe;this.bakedAtlas=bakedAtlas;this.bakedContacts=bakedContacts;
       this.season='spring';this.raining=false;
       this.art=new Image();this.ready=false;this.attention=new Map();this.visible=0;this.phaseSample=0;this.outfits=new Map();this.walkLayers=new WeakMap();this.residentFrames=new Map();this.hits=[];this.storyHands=new Map();
       this.assetsReady=new Promise((resolve,reject)=>{
-        this.art.onload=async()=>{try{await this.prepare();this.ready=true;resolve();}catch(error){reject(error);}};
+        this.art.onload=async()=>{try{if(this.art.decode)await this.art.decode();await this.prepare();this.ready=true;resolve();}catch(error){reject(error);}};
         this.art.onerror=()=>reject(new Error('人物素材加载失败'));
       });
       // The scene observes this promise once its own artwork finishes loading.
       this.assetsReady.catch(()=>{});
-      this.art.src=firstWardrobe||'assets/people-ink.webp';
+      this.art.src=bakedAtlas||firstWardrobe||'assets/people-ink.webp';
     }
     async prepare(){
       // The two western weavers can use their resident sprites until the
@@ -92,7 +92,7 @@
         await new Promise(resolve=>setTimeout(resolve,0));sliceStart=performance.now();
       };
       this.frames=await this.prepareFrames(this.art);
-      this.contacts=this.frames.map(c=>movement.footContacts(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height));
+      this.contacts=this.bakedContacts??this.frames.map(c=>movement.footContacts(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height));
       this.motionSurface=document.createElement('canvas');this.motionSurface.width=512;this.motionSurface.height=384;
       // Animation surfaces are draw-only: let the browser accelerate their
       // mesh clips and composites. Pixel extraction above stays CPU-backed.
@@ -123,6 +123,9 @@
         const canvas=document.createElement('canvas');canvas.width=f.w;canvas.height=f.h;
         const c=canvas.getContext('2d',{willReadFrequently:true});
         c.drawImage(image,f.x,f.y,f.w,f.h,0,0,f.w,f.h);
+        if(this.bakedAtlas&&image===this.art){
+          frames.push(canvas);await yieldToBrowser();continue;
+        }
         // Extract the actual ink contour. Coarse polygons left white wedges
         // around hair and bowls and shaved off ribbons and fingertips.
         const pixels=c.getImageData(0,0,f.w,f.h);

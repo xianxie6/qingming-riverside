@@ -7,7 +7,7 @@ uniform mat4 reflectionMatrix;varying vec3 worldPosition;varying vec4 mirrorCoor
 void main(){vec4 world=modelMatrix*vec4(position,1.);worldPosition=world.xyz;mirrorCoord=reflectionMatrix*world;gl_Position=projectionMatrix*viewMatrix*world;}
 `;
 const fragmentShader=`
-uniform float uTime,uBankY,ring,ringOpacity;uniform sampler2D inkMap,reflectionMap;
+uniform float uTime,uBankY,ring,ringOpacity,waterHeight;uniform sampler2D inkMap,reflectionMap;
 uniform vec3 eye;uniform vec2 paddle;uniform vec4 ripples[12];
 varying vec3 worldPosition;varying vec4 mirrorCoord;
 // The bridge has one continuous quay, unlike the extended street.
@@ -30,7 +30,7 @@ void main(){
   uv+=vec2(dx*16./2171.,-dy*3.4/724.);uv.y=clamp(uv.y,.01,.13);
   float depth=painted.y-uBankY;
   float streak=seams(painted,currentAt(depth))*smoothstep(4.,30.,depth);
-  vec3 color=linear(shadeRiver(encoded(texture2D(inkMap,uv).rgb),spec,h,streak));
+  vec3 color=linear(shadeRiver(encoded(texture2D(inkMap,vec2(uv.x,uv.y/waterHeight)).rgb),spec,h,streak));
   vec3 n=normalize(vec3(-dx,1.,-dy*.32)),view=normalize(eye-worldPosition);
   vec2 reflectionUv=clamp(mirrorCoord.xy/mirrorCoord.w+n.xz*.013,vec2(.003),vec2(.997));
   float reflectance=.025+.055*pow(1.-max(0.,dot(n,view)),3.);
@@ -60,11 +60,11 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
-export async function createRiverWater(keep,{reflection,textureMatrix,effects}){
-  const texture=keep(await new THREE.TextureLoader().loadAsync('assets/crossing-river-summer.webp'));
+export async function createRiverWater(keep,{reflection,textureMatrix,effects,art}){
+  const texture=keep(await new THREE.TextureLoader().loadAsync(art.water));
   texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
   const ripples=Array.from({length:12},()=>new THREE.Vector4(0,0,-100,0));
-  const uniforms={uTime:{value:0},uBankY:{value:542},inkMap:{value:texture},reflectionMap:{value:reflection.texture},reflectionMatrix:{value:textureMatrix},
+  const uniforms={waterHeight:{value:art.waterHeight},uTime:{value:0},uBankY:{value:542},inkMap:{value:texture},reflectionMap:{value:reflection.texture},reflectionMatrix:{value:textureMatrix},
     eye:{value:new THREE.Vector3()},paddle:{value:new THREE.Vector2()},ring:{value:0},ringOpacity:{value:0},ripples:{value:ripples}};
   const mesh=new THREE.Mesh(keep(new THREE.PlaneGeometry(240,240)),keep(new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader})));
   mesh.rotation.x=-Math.PI/2;mesh.position.y=waterLevel;

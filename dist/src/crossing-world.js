@@ -3,7 +3,7 @@ import {assemblyProgress,ease} from './crossing-motion.js?v=13-soft';
 import {timberBreath,createRowingRig,rowingPoint,paddleThroughHands,rowingStroke,rowingShaft} from './crossing-details.js?v=19-grip-depth';
 
 // Original procedural meshes. No external model or photographed bridge is used.
-export async function createCrossingWorld(keep){
+export async function createCrossingWorld(keep,art,movement){
   const root=new THREE.Group(),bridge=new THREE.Group(),village=new THREE.Group();root.add(bridge,village);
   let seed=928;
   const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;};
@@ -152,7 +152,12 @@ export async function createCrossingWorld(keep){
 
   // Original hand-drawn districts sit at separate depths around the physical bridge.
   const loader=new THREE.TextureLoader();
-  const [west,east,panorama,boatArt,riverForward]=await Promise.all(['assets/district-west-fast.webp','assets/district-east-fast.webp','assets/qingming-panorama-v1.webp','assets/boat.webp','assets/crossing-river-forward-v1.webp'].map(async url=>{const t=keep(await loader.loadAsync(url));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}));
+  const atlas=document.querySelector('#atlasImage');
+  const paper=atlas?.naturalWidth?Promise.resolve(keep(new THREE.Texture(atlas))):loader.loadAsync('assets/qingming-panorama-v1.webp').then(keep);
+  const [west,east,boatArt,riverForward,texture,panorama]=await Promise.all([
+    ...[art.west,art.east,art.boat,art.forward,art.rower].map(url=>loader.loadAsync(url).then(keep)),paper
+  ]);
+  for(const t of [west,east,boatArt,riverForward,texture,panorama]){t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;}
   const inkStone=keep(west.clone());inkStone.offset.set(.05,.25);inkStone.repeat.set(.8,.07);inkStone.needsUpdate=true;stoneInstances.material=keep(new THREE.MeshBasicMaterial({map:inkStone,color:'#f1e5ca'}));const quayTop=keep(new THREE.MeshBasicMaterial({map:stoneMap,color:'#d1c7a5'}));for(const bank of bankMasses)bank.material=[stoneInstances.material,stoneInstances.material,quayTop,stoneInstances.material,stoneInstances.material,stoneInstances.material];
   const inkWood=keep(boatArt.clone());inkWood.offset.set(.10,.41);inkWood.repeat.set(.16,.08);inkWood.needsUpdate=true;
   for(const m of [wood,darkWood,lightWood,hullMaterial]){m.map=inkWood;m.bumpMap=null;m.color.set('#fff7e6');m.needsUpdate=true;}
@@ -162,10 +167,9 @@ export async function createCrossingWorld(keep){
   const inkCanopy=keep(new THREE.MeshBasicMaterial({map:canopyInk,color:'#fff4d9',side:THREE.DoubleSide}));
   for(const batch of batches)batch.m.material=inkTimber;
   hull.material=inkHull;boat.traverse(object=>{if(object.material===coverMat)object.material=inkCanopy;});
-  if(window.ScrollFeatured&&window.Inhabitants){
-    const figures=window.QingmingFestivalActors?.characters??new window.ScrollFeatured.Characters();
-    await figures.assetsReady;
-    const frame=(figures.springSprites??figures.sprites).boatman,texture=keep(new THREE.CanvasTexture(frame.texture));texture.colorSpace=THREE.SRGBColorSpace;
+  {
+    // The pack contains the original grip and foot landmarks in source pixels.
+    const frame=art.rig;
     man.clear();rowerArt=frame;
     const columns=[...new Set([...Array.from({length:33},(_,i)=>i/32),...frame.grips.map(uv=>uv[0])])].sort((a,b)=>a-b);
     const rows=[...new Set([...Array.from({length:49},(_,i)=>i/48),...frame.grips.map(uv=>uv[1])])].sort((a,b)=>a-b);
@@ -209,7 +213,7 @@ export async function createCrossingWorld(keep){
     facing.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(camera.position.x-manWorld.x,camera.position.z-manWorld.z));
     man.quaternion.copy(boatRotation).invert().multiply(facing);
     if(rowerArt){
-      const rig=createRowingRig(rowerArt,strokeTime,window.ScrollMovement),positions=rowerMesh.geometry.attributes.position;
+      const rig=createRowingRig(rowerArt,strokeTime,movement),positions=rowerMesh.geometry.attributes.position;
       rowerUvs.forEach(([u,v],i)=>{const [x,y]=rowingPoint(u,v,rig);positions.setXYZ(i,x,-y,0);});positions.needsUpdate=true;
       const [upper,lower]=rig.grips.map(uv=>rowingPoint(...uv,rig));
       // Recess the full shaft radius behind the fingers; its front surface

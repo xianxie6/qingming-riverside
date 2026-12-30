@@ -22,6 +22,7 @@ export function createParticleGeometry(){
 export async function createParticleHero(keep,mobile,count=mobile?24000:80000){
   let seed=90721;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const texture=await new THREE.TextureLoader().loadAsync('assets/crossing-painter-v2.webp');
+  await texture.image.decode?.();
   const canvas=document.createElement('canvas'),width=texture.image.width,height=texture.image.height;
   canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(texture.image,0,0);const pixels=ctx.getImageData(0,0,width,height).data;texture.dispose();
@@ -54,7 +55,7 @@ export async function createParticleHero(keep,mobile,count=mobile?24000:80000){
   const scatter=new Float32Array(count*3),phases=new Float32Array(count),radii=new Float32Array(count),dummy=new THREE.Object3D(),p=new THREE.Vector3();
   let sliceStart=performance.now();
   for(let i=0;i<count;i++){
-    if(i%2048===0&&performance.now()-sliceStart>8){await new Promise(resolve=>setTimeout(resolve,0));sliceStart=performance.now();}
+    if(i%2048===0&&performance.now()-sliceStart>4){await new Promise(resolve=>setTimeout(resolve,0));sliceStart=performance.now();}
     let x,y,offset;
     do{x=Math.floor(random()*width);y=Math.floor(random()*height);offset=(y*width+x)*4;}while(pixels[offset+3]<245);
     const py=(1-y/height)*4.7,px=(x/width-.5)*4.7*width/height;

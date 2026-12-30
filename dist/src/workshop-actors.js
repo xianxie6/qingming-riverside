@@ -15,7 +15,7 @@
       this.sprites=new Map();const image=new Image();
       this.ready=new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>reject(new Error('布坊人物素材载入超时')),25000);
-        image.onload=()=>{clearTimeout(timer);try{this.prepare(image);resolve();}catch(error){reject(error);}};
+        image.onload=async()=>{clearTimeout(timer);try{await image.decode?.();this.prepare(image);resolve();}catch(error){reject(error);}};
         image.onerror=()=>{clearTimeout(timer);reject(new Error('布坊人物素材载入失败'));};
       });
       this.ready.catch(()=>{});
