@@ -21,11 +21,11 @@ export function createParticleGeometry(){
 // Painted color samples form a shallow 3D particle relief, not a full character mesh.
 export async function createParticleHero(keep,mobile,count=mobile?24000:80000){
   let seed=90721;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  const texture=await new THREE.TextureLoader().loadAsync('assets/crossing-painter-v2.webp');
-  await texture.image.decode?.();
-  const canvas=document.createElement('canvas'),width=texture.image.width,height=texture.image.height;
+  const image=new Image();image.fetchPriority='high';
+  image.src='assets/crossing-painter-sample.webp';await image.decode();
+  const canvas=document.createElement('canvas'),width=image.naturalWidth,height=image.naturalHeight;
   canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(texture.image,0,0);const pixels=ctx.getImageData(0,0,width,height).data;texture.dispose();
+  ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,width,height).data;
   const geometry=keep(createParticleGeometry());
   const bow={value:0},gather={value:0},time={value:0},hover={value:0},burst={value:0},touch={value:new THREE.Vector3(99,99,99)};
   const material=keep(new THREE.MeshBasicMaterial({color:'#ffffff'}));

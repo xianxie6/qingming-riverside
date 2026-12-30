@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import {ease} from './crossing-motion.js?v=13-soft';
-import {createParticleHero} from './crossing-hero.js?v=17-particle-cache';
+import {createParticleHero} from './crossing-hero.js?v=18-sample';
 
 export async function createCourtyard(keep,mobile,particleCount){
   const scene=new THREE.Scene();scene.background=new THREE.Color('#bbc5c4');scene.fog=new THREE.FogExp2('#bbc5c4',.012);
@@ -10,7 +10,12 @@ export async function createCourtyard(keep,mobile,particleCount){
   const key=new THREE.DirectionalLight('#fff6e5',2.5);key.position.set(-5,9,6);scene.add(key);
   const rim=new THREE.DirectionalLight('#d4f2ff',2.8);rim.position.set(4,6,-4);scene.add(rim);
   const fill=new THREE.DirectionalLight('#a4b5c4',.5);fill.position.set(5,2,4);scene.add(fill);
-  const [backdrop,hero]=await Promise.all([new THREE.TextureLoader().loadAsync('assets/crossing-courtyard-painted-v2.webp').then(keep),createParticleHero(keep,mobile,particleCount)]);
+  // A forward seek can arrive immediately. Prioritize both paintings over
+  // the looping soundtrack, and decode before the first texture upload.
+  const background=new Image();background.fetchPriority='high';
+  background.src='assets/crossing-courtyard-fast.webp';
+  const [,hero]=await Promise.all([background.decode(),createParticleHero(keep,mobile,particleCount)]);
+  const backdrop=keep(new THREE.Texture(background));backdrop.needsUpdate=true;
   backdrop.colorSpace=THREE.SRGBColorSpace;scene.background=backdrop;
   let seed=821;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   scene.add(hero.object);

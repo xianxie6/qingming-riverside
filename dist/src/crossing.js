@@ -2,7 +2,7 @@
   'use strict';
   const entry=document.querySelector('#crossingEntry');
   // Both requests start together. The build adds the shared renderer chunk.
-  const firstModules=["renderer-R5X2NLFO.js",'crossing-three.js?v=28-route'];
+  const firstModules=["renderer-R5X2NLFO.js",'crossing-three.js?v=29-meet'];
   let art;
   function fetchArt(){
     if(!art)art=fetch('assets/crossing-start-v1.json',{priority:'high'})
@@ -127,7 +127,7 @@
     try{
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){await enter();return;}
       const painting=typeof fetch==='function'?fetchArt():null;
-      const {createCrossing}=await import('./crossing-three.js?v=28-route');
+      const {createCrossing}=await import('./crossing-three.js?v=29-meet');
       if(signal.aborted||leaving)return;
       status.textContent='正在铺开两岸街景…';
       const pack=await painting;
