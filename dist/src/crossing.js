@@ -2,7 +2,7 @@
   'use strict';
   const entry=document.querySelector('#crossingEntry');
   // Both requests start together. The build adds the shared renderer chunk.
-  const firstModules=["renderer-R5X2NLFO.js",'crossing-three.js?v=27-first'];
+  const firstModules=["renderer-R5X2NLFO.js",'crossing-three.js?v=28-route'];
   let art;
   function fetchArt(){
     if(!art)art=fetch('assets/crossing-start-v1.json',{priority:'high'})
@@ -87,18 +87,18 @@
     let prepared,loadError=null;
     function prepareStreet(){
       if(prepared)return prepared;
-      // Wide cameras can already see the east district at the bridge.
-      if(typeof innerWidth==='number'&&innerWidth/innerHeight*724*.56>2072-1560&&!document.body.classList.contains('ready')){
-        const link=document.createElement('link');link.rel='preload';link.as='image';link.crossOrigin='anonymous';
-        link.href='assets/district-east-fast.webp';document.head.append(link);
-      }
-      return prepared=window.loadQingmingScene().then(()=>window.prepareQingmingEntry(1560))
+      // The bridge has already decoded the visible edge of the east bank.
+      return prepared=window.loadQingmingScene().then(()=>window.prepareQingmingEntry(1560,visual?.eastBank))
         .then(()=>{if(!signal.aborted)return window.primeQingmingBridge?.(signal);})
         .catch(error=>{loadError=error;});
     }
     async function enter(){
       if(leaving||signal.aborted)return;
       leaving=true;welcome.hidden=true;skip.disabled=true;dialog.querySelector('#crossingAuto').disabled=true;dialog.querySelector('#crossingSeek').disabled=true;status.textContent='虹桥将至，正在展开街市…';
+      visual?.bypass?.();
+      // Release pending audio bytes immediately on a shortcut; the street
+      // has its own ambience. Keep an already-playing track through the fade.
+      if(music.audio.readyState<3)music.dispose();
       await prepareStreet();
       if(signal.aborted)return;
       if(loadError){fail();return;}
@@ -127,7 +127,7 @@
     try{
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){await enter();return;}
       const painting=typeof fetch==='function'?fetchArt():null;
-      const {createCrossing}=await import('./crossing-three.js?v=27-first');
+      const {createCrossing}=await import('./crossing-three.js?v=28-route');
       if(signal.aborted||leaving)return;
       status.textContent='正在铺开两岸街景…';
       const pack=await painting;

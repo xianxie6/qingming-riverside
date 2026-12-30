@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const scripts=['street-deps.js?v=1'];
+  const scripts=['street-deps.js?v=2'];
   let loading=null;
   let sceneStarted=false;
   let warmed=false;
@@ -8,9 +8,9 @@
     if(warmed)return;warmed=true;
     for(const src of ['assets/street-empty-fast.webp',
       'assets/street-cast-v1.webp']){
-      const link=document.createElement('link');link.rel='preload';link.as='image';link.href=src;document.head.append(link);
+      const link=document.createElement('link');link.rel='preload';link.as='image';link.fetchPriority='high';link.href=src;document.head.append(link);
     }
-    for(const src of ['scene.js?v=32-first',"renderer-R5X2NLFO.js"]){
+    for(const src of ['scene.js?v=33-route',"renderer-R5X2NLFO.js"]){
       const link=document.createElement('link');link.rel='modulepreload';link.href=src.startsWith('vendor/')?src:`src/${src}`;document.head.append(link);
     }
   }
@@ -44,7 +44,7 @@
       // ES modules execute once per page. A failed scene needs a page reload,
       // not a second module tag that can wait forever for another ready event.
       sceneStarted=true;
-      try{await Promise.all([add('scene.js?v=32-first',true),ready]);}
+      try{await Promise.all([add('scene.js?v=33-route',true),ready]);}
       finally{cleanup();}
     })().catch(error=>{if(!sceneStarted)loading=null;throw error;});
     return loading;

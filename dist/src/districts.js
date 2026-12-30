@@ -6,7 +6,12 @@
       this.pending=new Map();this.loaded=new Set();this.revision=0;
     }
     needed(min,max){return [min<100?'west':null,max>2072?'east':null].filter(Boolean);}
-    hasRange(min,max){return this.needed(min,max).every(side=>this.loaded.has(side));}
+    previewEast(image){
+      if(!this.loaded.has('east')&&image.complete&&image.naturalWidth){
+        this.eastPreview=image;this.revision++;
+      }
+    }
+    hasRange(min,max){return this.needed(min,max).every(side=>this.loaded.has(side)||(side==='east'&&!!this.eastPreview));}
     loadSide(side,priority='high'){
       if(this.loaded.has(side))return Promise.resolve(this[side]);
       if(this.pending.has(side)){
@@ -20,7 +25,7 @@
         image.onload=async()=>{
           try{
             if(image.decode)await image.decode();
-            clearTimeout(timer);this.loaded.add(side);this.revision++;resolve(image);
+            clearTimeout(timer);this.loaded.add(side);if(side==='east')this.eastPreview=null;this.revision++;resolve(image);
           }catch(error){clearTimeout(timer);reject(error);}
         };
         image.onerror=()=>{clearTimeout(timer);reject(new Error(`Failed to load ${src}`));};
@@ -28,7 +33,7 @@
       }).finally(()=>this.pending.delete(side));
       this.pending.set(side,pending);return pending;
     }
-    loadRange(min,max){return Promise.all(this.needed(min,max).map(side=>this.loadSide(side)));}
+    loadRange(min,max){return Promise.all(this.needed(min,max).map(side=>side==='east'&&this.eastPreview?this.eastPreview:this.loadSide(side)));}
     load(){return Promise.all(['west','east'].map(side=>this.loadSide(side,'low')));}
     prepare(center){
       this.center=document.createElement('canvas');this.center.width=2172;this.center.height=724;
@@ -41,7 +46,8 @@
     draw(ctx,original,min,max){
       // Overlap only the edge strips so street level stays continuous.
       if(min<100&&this.west.complete&&this.west.naturalWidth)ctx.drawImage(this.west,-2172,0,2272,724);
-      if(max>2072&&this.east.complete&&this.east.naturalWidth)ctx.drawImage(this.east,2072,0,2272,724);
+      const east=this.eastPreview??this.east;
+      if(max>2072&&east.complete&&east.naturalWidth)ctx.drawImage(east,2072,0,2272,724);
       if(max>0&&min<2172)ctx.drawImage(this.center||original,0,0,2172,724);
     }
     furniture(ctx,original,min,max){
