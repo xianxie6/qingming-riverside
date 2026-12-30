@@ -89,9 +89,10 @@ export function prepareStreetAtlas(sheet,cols,rows){
  return result;
 }
 
-export function createFlowerStreetArt(images){
+export async function createFlowerStreetArt(images){
  const frames={};
  for(const [name,cols] of [['men',5],['women',5],['conversation',4]]){
+  await new Promise(resolve=>setTimeout(resolve,0));
   prepareStreetAtlas(images[name],cols,3).forEach((row,i)=>frames[name+'-'+i]=row);
  }
  frames['conversation-solo']=frames['conversation-2'].map(source=>{

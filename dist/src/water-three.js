@@ -5,10 +5,15 @@ varying vec2 vUv;
 void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}
 `;
 const riverSurfaceShader=`
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+}
 // River current: slow along the bank, quicker in the channel (world px/s).
 float currentAt(float depth){return 7.+15.*smoothstep(0.,110.,depth);}
 // Small wind and current ripples, stretched along the flow.
-float ripples(vec2 p){
+float riverRipples(vec2 p){
  vec2 q=vec2(p.x*.05,p.y*.34);
  return noise(q)*.52+noise(q*2.07+vec2(5.2,1.3))*.31+noise(q*4.3+vec2(1.7,8.4))*.17;
 }
@@ -17,8 +22,8 @@ float ripples(vec2 p){
 float advected(vec2 p,float speed){
  float period=7.,a=fract(uTime/period),b=fract(uTime/period+.5);
  float wa=1.-abs(a*2.-1.);
- float ra=ripples(p-vec2(speed*a*period,0.));
- float rb=ripples(p-vec2(speed*b*period,0.)+vec2(41.,17.));
+ float ra=riverRipples(p-vec2(speed*a*period,0.));
+ float rb=riverRipples(p-vec2(speed*b*period,0.)+vec2(41.,17.));
  return mix(rb,ra,wa);
 }
 // Long pale seams drifting with the current, crossfaded the same way.
@@ -56,11 +61,6 @@ uniform float uTime,uPass,uBankY,uBackdropHeight,uBankStepX,uBankStepY,uFadeY;
 uniform vec4 uView,uBackdropRect;
 uniform sampler2D uBackdrop;
 varying vec2 vUv;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){
- vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
-}
 float bankAt(float x){return x>uBankStepX?uBankStepY:uBankY;}
 ${riverSurfaceShader}
 void main(){
@@ -139,6 +139,12 @@ export class ThreeWaterRenderer{
    this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.material));
    this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.active=false;});
    this.renderer.domElement.addEventListener('webglcontextrestored',()=>{this.backdropKey=undefined;this.active=true;});
+   // The painted river is already visible. Compile the animated overlay
+   // in parallel with image preparation, without stalling the first frame.
+   this.compiling=true;
+   this.ready=this.renderer.compileAsync(this.scene,this.camera).catch(error=>{
+    console.warn('Water precompilation unavailable',error);
+   }).finally(()=>{this.compiling=false;});
    this.active=true;
   }catch(error){console.warn('Water uses Canvas fallback',error);}
  }
@@ -148,7 +154,7 @@ export class ThreeWaterRenderer{
   this.renderer.setPixelRatio(Math.min(dpr,1.35));this.renderer.setSize(width,height,false);
  }
  render({time,camera,viewY,width,height,scale,source,sourceRect,backdropKey,pass=0}){
-  if(!this.active)return null;
+  if(!this.active||this.compiling)return null;
   const clamp=(n,max)=>Math.max(0,Math.min(max,n));
   const left=pass?clamp(Math.floor((-1665-camera)*scale),width):0;
   const right=pass?clamp(Math.ceil((-1345-camera)*scale),width):width;

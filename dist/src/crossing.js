@@ -7,9 +7,10 @@
   function warmCrossing(){
     if(warmed||location.protocol==='file:'||navigator.connection?.saveData)return;
     warmed=true;
-    const modules=['crossing-three.js?v=25-particle-cache','crossing-world.js?v=20-performance',
-      'crossing-water.js?v=21-performance','crossing-traces.js?v=2-performance',
-      'crossing-courtyard.js?v=17-particle-cache','crossing-motion.js?v=13-soft',
+    window.warmQingmingScene?.();
+    const modules=['crossing-three.js?v=26-shared','crossing-world.js?v=21-shared',
+      'crossing-water.js?v=22-river','crossing-traces.js?v=2-performance',
+      'crossing-courtyard.js?v=18-compile','crossing-motion.js?v=13-soft',
       'crossing-quality.js','crossing-details.js?v=19-grip-depth','crossing-hero.js?v=17-particle-cache'];
     for(const src of modules){const link=document.createElement('link');link.rel='modulepreload';link.href=`src/${src}`;document.head.append(link);}
     for(const name of ['river-forward-v1','river-summer','courtyard-painted-v2','painter-v2']){
@@ -101,7 +102,11 @@
     skip.addEventListener('click',()=>{if(failed)location.reload();else void enter();});
     try{
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){await enter();return;}
-      const {createCrossing}=await import('./crossing-three.js?v=25-particle-cache');
+      const {createCrossing}=await import('./crossing-three.js?v=26-shared');
+      if(signal.aborted||leaving)return;
+      // The river shader uses ScrollWater from the classic street scripts.
+      // A fast module cache can win this race on a cold visit.
+      await window.qingmingScriptsReady;
       if(signal.aborted||leaving)return;
       visual=await createCrossing(dialog,signal);
       if(signal.aborted||leaving){dispose();return;}

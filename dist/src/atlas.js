@@ -43,8 +43,15 @@
       button.addEventListener('click',()=>launchScene(p,button===hotspot?marker:button));
     }
   }
-  let preloadStarted=false;
-  frame.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'){paintingHovered=true;preview();if(!preloadStarted){preloadStarted=true;window.loadQingmingScene().catch(()=>{preloadStarted=false;});}}});
+  frame.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'){paintingHovered=true;preview();}});
+  // A stationary pointer may already be over the panorama on page load.
+  let intent;
+  function anticipate(){clearTimeout(intent);intent=setTimeout(window.warmQingmingScene,160);}
+  for(const area of [frame,nav]){
+    area.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!intent)anticipate();});
+    area.addEventListener('pointerleave',()=>{clearTimeout(intent);intent=0;});
+    area.addEventListener('focusin',window.warmQingmingScene);
+  }
   frame.addEventListener('pointerleave',()=>{paintingHovered=false;preview();});
   function preview(){
     const id=null;

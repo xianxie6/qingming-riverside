@@ -72,8 +72,8 @@
     animate(ctx,time,min,max,enhancedWater=false){
       // Separate wheel boards and spokes rotate inside a fixed perspective ellipse.
       const origin=-2172,stretch=2272/2172,cx=origin+569*stretch,cy=445,rx=48*stretch,ry=88;
-      const painted=this.west.complete&&this.west.naturalWidth&&this.millWheel?.use(this.west);
-      if(painted&&max>origin+500*stretch&&min<origin+680*stretch){
+      const painted=max>origin+500*stretch&&min<origin+680*stretch&&this.west.complete&&this.west.naturalWidth&&this.millWheel?.use(this.west);
+      if(painted){
         // Spring art: the painting's own wheel turns in perspective.
         ctx.save();ctx.translate(origin,0);ctx.scale(stretch,1);this.millWheel.draw(ctx,time);ctx.restore();
       }

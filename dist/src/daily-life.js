@@ -1,5 +1,5 @@
 import {perform,notes} from './daily-performers.js';
-import {windAt} from './daily-air.js';
+import {windAt} from './daily-air.js?v=5';
 
 // Each 512px cell holds one complete person and their equipment. Dimensions
 // below are street units, so seated figures keep a natural head size.

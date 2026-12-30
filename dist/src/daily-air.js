@@ -29,6 +29,7 @@ export function windAt(x,t){
 // Reduce baked highlights just inside each old plume. Estimate the air
 // behind it from both edges and preserve the high-frequency roof detail.
 export function clearPlumes(c,night){
+  const patches=[];
   for(const [x,y,rise,r,dx,ox,oy] of chimneys){
     const cx=x+2172+night*ox,cy=y+night*oy;
     const half=Math.ceil(Math.abs(dx)+r*3+rise*.54);
@@ -52,8 +53,10 @@ export function clearPlumes(c,night){
         for(let n=0;n<3;n++)d[k+n]+=(base[n]-d[k+n])*opacity;
       }
     }
-    c.putImageData(pixels,cx-half,cy-rise);
+    patches.push([pixels,cx-half,cy-rise]);
   }
+  // Collect the disjoint patches before writing, avoiding repeated GPU sync.
+  for(const patch of patches)c.putImageData(...patch);
 }
 
 // Cached turbulent density fields. Rotate each eddy independently while

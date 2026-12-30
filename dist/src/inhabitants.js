@@ -213,7 +213,7 @@
       const base=this.frames[p.sprite],f=window.PEOPLE_FRAMES[p.sprite];
       const wardrobe=window.ScrollWardrobe,garment=wardrobe.garments[p.sprite],palette=wardrobe.palettes[p.outfit];
       const texture=document.createElement('canvas');texture.width=base.width;texture.height=base.height;
-      const c=texture.getContext('2d',this.firstWardrobe?{willReadFrequently:true}:undefined);c.drawImage(base,0,0);c.save();c.translate(-f.x,-f.y);
+      const c=texture.getContext('2d',{willReadFrequently:true});c.drawImage(base,0,0);c.save();c.translate(-f.x,-f.y);
       for(const part of ['upper','lower']){
         c.beginPath();garment[part].forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
         c.globalCompositeOperation='color';c.fillStyle=palette[part];c.globalAlpha=1;c.fill();
@@ -237,7 +237,7 @@
       const wardrobe=window.ScrollWardrobe,f=window.PEOPLE_FRAMES[p.sprite];
       const garment=wardrobe.workerRobes[this.season]??wardrobe.workerRobes.spring;
       const texture=document.createElement('canvas');texture.width=base.width;texture.height=base.height;
-      const c=texture.getContext('2d',this.firstWardrobe?{willReadFrequently:true}:undefined);c.drawImage(base,0,0);c.save();c.translate(-f.x,-f.y);
+      const c=texture.getContext('2d',{willReadFrequently:true});c.drawImage(base,0,0);c.save();c.translate(-f.x,-f.y);
       c.beginPath();
       for(const polygon of [garment.outline,...garment.skin]){
         polygon.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();

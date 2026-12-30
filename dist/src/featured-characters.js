@@ -49,7 +49,7 @@
           }
         }
         const texture=document.createElement('canvas');texture.width=right-left+1;texture.height=bottom-top+1;
-        const c=texture.getContext('2d');c.drawImage(matte,left,top,texture.width,texture.height,0,0,texture.width,texture.height);
+        const c=texture.getContext('2d',{willReadFrequently:true});c.drawImage(matte,left,top,texture.width,texture.height,0,0,texture.width,texture.height);
         c.globalCompositeOperation='multiply';c.fillStyle='#eee3cd';c.fillRect(0,0,texture.width,texture.height);
         c.globalCompositeOperation='destination-in';c.drawImage(matte,left,top,texture.width,texture.height,0,0,texture.width,texture.height);
         const frame={x:0,y:0,w:texture.width,h:texture.height};

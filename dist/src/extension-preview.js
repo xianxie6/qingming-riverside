@@ -1,12 +1,13 @@
-import {createStreetPeople,population} from './extension-people.js?v=haul-10';
-import {createStreetSound} from './extension-motion.js?v=limited-20';
+import {createStreetPeople,population} from './extension-people.js?v=haul-12';
+import {createStreetSound} from './extension-motion.js?v=limited-21';
 import {createWorkshopState,CRANE,INN} from './extension-workshop-state.js?v=haul-2';
-import {createStreetWorkshop} from './extension-workshop.js?v=haul-11';
-import {decoded} from './extension-limited-animation.js?v=limited-16';
+import {createStreetWorkshop} from './extension-workshop.js?v=haul-13';
+import {decoded} from './extension-limited-animation.js?v=limited-17';
 import {createFlowerShop} from './extension-flower-shop.js?v=flowers-7';
-import {ThreeWaterRenderer} from './water-three.js?v=6-river-fade';
+import {ThreeWaterRenderer} from './water-three.js?v=7-compile';
+import {BackdropCache} from './scene-backdrop.js?v=2';
 import {MillWheel} from './mill-wheel.js?v=4';
-import {createRiverBoats} from './river-boats.js?v=9';
+import {createRiverBoats} from './river-boats.js?v=10';
 import {createBoatSong} from './boat-song.js?v=4';
 import {createFieldAmbience} from './extension-fields.js?v=breeze-3';
 const MIN=-5430,MAX=7602,SPAN=MAX-MIN,H=724,OVERLAP=100;
@@ -37,24 +38,25 @@ let frame=0,last=0,dirty=true,mapDirty=true,previousArea='',savedCenter=state.ce
 // Paint as smoothly as this device allows: 60 fps while a frame is cheap,
 // stepping down to 45 or 30 when the crowd makes painting expensive.
 let drawCost=8,frameInterval=1000/60;
-let motionTime=0,waterTime=0,lastPaint=0,backgroundKey='',backgroundRevision=0,bubbleUntil=0;
-const backdrop=document.createElement('canvas'),backdropContext=backdrop.getContext('2d');
+let motionTime=0,waterTime=0,lastPaint=0,backgroundRevision=0,bubbleUntil=0;
+const backdrop=new BackdropCache(()=>document.createElement('canvas'));
 // The east wharves sit a little lower than the original scroll's banks.
 // Boats are nearer the viewer than the street, so their crews stand clearly
 // taller than the 55-unit residents on the bank: 74 and 82 units.
 const water=new ThreeWaterRenderer({bankY:542,bankStep:{x:4244,y:549},fadeY:H}),millWheel=new MillWheel();
 const boats=createRiverBoats({min:MIN,max:MAX,lanes:[{y:640,speed:9,direction:1,scale:1.75,count:5,singer:1},{y:700,speed:6.5,direction:-1,scale:1.95,count:4}]});
+water.ready?.then(()=>invalidate());
 boats.ready.then(()=>invalidate(),()=>{});
 const song=createBoatSong();
 const fields=createFieldAmbience({panel:()=>panels[0]});
 function drawRiver(target,left,right){
  const viewY=-state.top/state.scale;
  if(water.active){
-  const layer=water.render({time:waterTime,camera:left,viewY,width:state.width,height:state.height,scale:state.scale,source:backdrop,sourceRect:{x:left,y:viewY,width:state.width/state.scale,height:state.height/state.scale},backdropKey:backgroundKey});
+  const layer=water.render({time:waterTime,camera:left,viewY,width:state.width,height:state.height,scale:state.scale,source:backdrop.canvas,sourceRect:backdrop.rect,backdropKey:backdrop.version});
   target.save();target.globalAlpha=.92;water.composite(target,layer);target.restore();
  }
  const west=panels.find(p=>p.id==='west');
- if(west.image&&millWheel.use(west.image)&&right>-1660&&left<-1450){
+ if(right>-1660&&left<-1450&&west.image&&millWheel.use(west.image)){
   target.save();target.translate(west.x,0);target.scale(west.w/2172,1);millWheel.draw(target,waterTime);target.restore();
  }
  if(water.active&&left<-1450&&right>-1560){
@@ -106,20 +108,24 @@ function extendRiver(target,left,right){
 function drawMap(){
   const r=map.getBoundingClientRect();mc.clearRect(0,0,r.width,r.height);mc.save();mc.scale(r.width/SPAN,r.height/H);mc.translate(-MIN,0);drawPanels(mc,MIN,MAX);drawResidents(mc,MIN,MAX);workshop.draw(mc,MIN,MAX,{overview:true,people:state.people});mc.restore();mapDirty=false;
 }
+const places=[...document.querySelectorAll('nav button')].map(button=>({button,x:Number(button.dataset.x)}));
+let currentPlace;
 function draw(){
-  residents.focus(state.center);
   // A hidden or collapsing stage has no pixels to paint yet.
   if(!canvas.width||!canvas.height)return;
   geometry();
-  const key=[state.left,state.top,state.scale,state.width,state.height,canvas.width,backgroundRevision].join(':');
-  if(key!==backgroundKey){
-   backdrop.width=canvas.width;backdrop.height=canvas.height;const dpr=canvas.width/state.width;
-   backdropContext.setTransform(dpr,0,0,dpr,0,0);backdropContext.fillStyle='#e2d4b6';backdropContext.fillRect(0,0,state.width,state.height);
-   backdropContext.translate(-state.left*state.scale,state.top);backdropContext.scale(state.scale,state.scale);drawPanels(backdropContext,state.left,state.left+state.width/state.scale);
-   if(state.top+H*state.scale<state.height)extendRiver(backdropContext,state.left,state.left+state.width/state.scale);
-   backgroundKey=key;
-  }
-  ctx.drawImage(backdrop,0,0,state.width,state.height);ctx.save();ctx.translate(-state.left*state.scale,state.top);ctx.scale(state.scale,state.scale);
+  // Keep a full-resolution strip on either side of the viewport. The
+  // painting and the river sampler use the same coordinates and revision.
+  const viewWidth=state.width/state.scale,viewY=-state.top/state.scale;
+  if(!state.overview&&state.people)residents.focus(state.center,viewWidth/2);
+  const density=canvas.width/viewWidth;
+  backdrop.get({camera:state.left,viewWidth,viewY,height:canvas.height/density,density,key:backgroundRevision},(c,r)=>{
+    c.fillStyle='#e2d4b6';c.fillRect(r.x,r.y,r.width,r.height);
+    drawPanels(c,r.x,r.x+r.width);
+    if(state.top+H*state.scale<state.height)extendRiver(c,r.x,r.x+r.width);
+  });
+  ctx.drawImage(backdrop.canvas,(state.left-backdrop.rect.x)*density,0,canvas.width,canvas.height,0,0,state.width,state.height);
+  ctx.save();ctx.translate(-state.left*state.scale,state.top);ctx.scale(state.scale,state.scale);
   const right=state.left+state.width/state.scale;
   if(!state.overview){drawRiver(ctx,state.left,right);fields.draw(ctx,state.left,right,waterTime);}
   drawResidents(ctx,state.left,right,true);
@@ -135,7 +141,11 @@ function draw(){
   const area=panels.findLast(p=>state.center>=p.x)||panels[0];
   const areaKey=state.overview?'all':area.id;
   if(areaKey!==previousArea){$('#areaName').textContent=state.overview?'田园 · 市井 · 河岸':area.name;$('#areaKind').textContent=state.overview?'全卷总览':area.kind;previousArea=areaKey;}
-  for(const b of document.querySelectorAll('nav button')){const active=!state.overview&&Math.abs(Number(b.dataset.x)-state.center)===Math.min(...[...document.querySelectorAll('nav button')].map(n=>Math.abs(Number(n.dataset.x)-state.center)));active?b.setAttribute('aria-current','location'):b.removeAttribute('aria-current');}
+  const nearest=state.overview?null:places.reduce((a,b)=>Math.abs(b.x-state.center)<Math.abs(a.x-state.center)?b:a);
+  if(currentPlace!==nearest){
+    for(const place of places)if(place===nearest)place.button.setAttribute('aria-current','location');else place.button.removeAttribute('aria-current');
+    currentPlace=nearest;
+  }
   canvas.dataset.left=state.left.toFixed(2);canvas.dataset.right=(state.left+state.width/state.scale).toFixed(2);canvas.dataset.loaded=String(panels.filter(p=>p.tile).length);canvas.dataset.repairs=String(repairs.filter(p=>p.tile).length);canvas.dataset.people=String(residents.count);canvas.dataset.limited=String(residents.limitedLoaded);canvas.dataset.peopleVisible=String(state.people);
   canvas.dataset.motion=String(state.motion);canvas.dataset.motionTime=motionTime.toFixed(2);canvas.dataset.activePerson=residents.selected?.id||'';
   canvas.dataset.warehouse=workshopState.warehouse.phase;canvas.dataset.curtain=workshopState.inn.progress.toFixed(3);canvas.dataset.reacting=String(residents.reacting);
@@ -200,7 +210,7 @@ $('#findSinger').addEventListener('click',findSinger);
 $('#sound').addEventListener('click',e=>rememberSound(setSound(e.currentTarget.getAttribute('aria-pressed')!=='true')));
 setSound(soundPreferred(),{auto:true});
 $('#greet').addEventListener('click',greetNearby);
-for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>{focus(Number(b.dataset.x));state.focusY=H/2;});
+for(const {button:b} of places)b.addEventListener('click',()=>{focus(Number(b.dataset.x));state.focusY=H/2;});
 $('#seams').addEventListener('click',e=>{state.seams=!state.seams;e.currentTarget.setAttribute('aria-pressed',String(state.seams));invalidate();});
 $('#people').addEventListener('click',e=>{state.people=!state.people;e.currentTarget.setAttribute('aria-pressed',String(state.people));$('#populationStatus').textContent=state.people?`市井人物 · ${residents.count} 人`:'春日底图';mapDirty=true;invalidate();});
 $('#overview').addEventListener('click',e=>{cancelProp();stop();if(state.overview)leaveOverview();else{savedCenter=state.center;state.overview=true;e.currentTarget.setAttribute('aria-pressed','true');e.currentTarget.textContent='返回近景';}invalidate();});
@@ -218,8 +228,12 @@ $('#autoplay').addEventListener('click',()=>{
 const pointers=new Map();let pinch=null,tap=null,propGesture=null;
 function cancelProp(){cancelFlight();if(propGesture?.kind==='rope')workshopState.release(true);propGesture=null;tap=null;stage.classList.remove('using-prop');}
 function toggleCurtain(){stop();workshopState.toggleInn();sound.play({sound:330,kind:'cloth'});invalidate();}
+let workshopKey;
 function updateWorkshopUI(){
  const phase=workshopState.warehouse.phase,inn=activeScene==='inn';
+ const key=[phase,inn,workshopState.inn.target,state.ready].join(':');
+ if(workshopKey===key)return;
+ workshopKey=key;
  const messages={idle:'下拉画中的吊绳，拉到底后松手。',pulling:'继续向下拉，再松手让搬夫接货。',returning:'这一把没拉满，吊绳正在回位。',hoisting:'伙计倒手拽绳，粮包升起来了。',lowering:'伙计一把把松绳，把粮包落到搬夫肩上。',receiving:'搬夫伸手接稳了。',carrying:'搬夫扛起粮包，去木垛边码放。',placing:'俯身放好这一包粮。',homing:'搬夫空手回到钩下，等下一包。',complete:'一包粮已入仓。可以再吊一包。'};
  const message=inn?(workshopState.inn.target?'花肆开门了，进店挑花，也可带回家插瓶。':'掀开花帘，看看女郎新理好的花枝。'):messages[phase];
  if($('#workshopStatus').textContent!==message)$('#workshopStatus').textContent=message;

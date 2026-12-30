@@ -1,15 +1,18 @@
 // Limited animation: a few drawn key poses per figure, held and switched like
 // traditional animation, instead of warping one painting. Each sheet is one row
 // of equal cells. Missing sheets fall back to the original still figure.
-// In a background tab decode() can stall, or reject with EncodingError, although
-// the file has loaded; whichever of decode and the load event settles first wins.
-export function decoded(image){
- const loaded=new Promise((resolve,reject)=>{
-  if(image.complete&&image.naturalWidth)return resolve();
-  image.addEventListener('load',()=>resolve(),{once:true});
+// Wait for decoding before reading pixels. In background tabs decode()
+// can stall even after load, so keep a bounded fallback to the loaded image.
+export async function decoded(image){
+ if(!image.complete)await new Promise((resolve,reject)=>{
+  image.addEventListener('load',resolve,{once:true});
   image.addEventListener('error',()=>reject(new Error('Image failed to load: '+image.src)),{once:true});
  });
- return Promise.race([image.decode().catch(()=>loaded),loaded]);
+ if(!image.naturalWidth)throw new Error('Image failed to load: '+image.src);
+ if(document.hidden||!image.decode)return;
+ let timer;
+ try{await Promise.race([image.decode().catch(()=>{}),new Promise(resolve=>{timer=setTimeout(resolve,500);})]);}
+ finally{clearTimeout(timer);}
 }
 export const LIMITED_DIR='assets/extension-preview/limited';
 // Installed sheets are stored at this fraction of the generated size; the figures
@@ -397,20 +400,36 @@ export function createLimitedAnimation(invalidate,{dir=LIMITED_DIR,positionOf=()
   sheets.set(id,{spec,frames,restHeight:rest.bottom-rest.top+1,restLeft:rest.left-left,restWidth:rest.right-rest.left+1,top:rest.top-top});
   invalidate();
  }
- // Only sheets listed in the folder's manifest are requested, so figures without
- // drawn poses yet cause no failed downloads.
- // Sheets wait for start(), then load two at a time, nearest to the view first;
- // a figure keeps its still pose until its sheet arrives.
- const ready=Promise.all([started,fetch(`${dir}/manifest.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():{installed:[]}).catch(()=>({installed:[]}))])
+ // Keep two downloads in flight near the camera. Distant residents
+ // already have articulated sprites and need no extra sheets until approached.
+ let pending=[],active=0,radius=0,lastScan=-Infinity;
+ function pump(){
+  while(active<2&&pending.length){
+   let best=-1,distance=radius;
+   for(let i=0;i<pending.length;i++){
+    const d=Math.abs(positionOf(pending[i])-focusX);
+    if(d<=distance){best=i;distance=d;}
+   }
+   if(best<0)break;
+   const [id]=pending.splice(best,1);active++;
+   load(id).catch(error=>console.warn('Optional pose unavailable',id,error)).finally(()=>{active--;pump();});
+  }
+ }
+ const ready=Promise.all([started,fetch(`${dir}/manifest.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}))])
   .then(([,m])=>{
-   const pending=Object.keys(LIMITED).filter(id=>m.installed?.includes(LIMITED[id].file));
-   const next=()=>{let best=0;for(let i=1;i<pending.length;i++)if(Math.abs(positionOf(pending[i])-focusX)<Math.abs(positionOf(pending[best])-focusX))best=i;return pending.splice(best,1)[0];};
-   return Promise.all(Array.from({length:2},async()=>{while(pending.length)await load(next());}));
+   const installed=new Set(m.installed);
+   pending=Object.keys(LIMITED).filter(id=>installed.has(LIMITED[id].file));
+   pump();
   });
  return{
   ready,
   start(){begin();},
-  focus(x){focusX=x;},
+  focus(x,halfWidth){
+   const nextRadius=halfWidth+650;
+   const now=performance.now();
+   if(Math.abs(x-focusX)<80&&radius===nextRadius&&now-lastScan<750)return;
+   focusX=x;radius=nextRadius;lastScan=now;pump();
+  },
   has:id=>sheets.has(id),
   activity(p,pose,time){const s=sheets.get(p.id);if(!s)return null;const f=limitedFrame({...s.spec,stride:p.h*(s.spec.cycle||.35)},pose,time,phase(p.id));return s.spec.activity[s.spec.walk?(f?1:0):f];},
   frame(p,pose,time){const s=sheets.get(p.id);return s?.frames[limitedFrame({...s.spec,stride:p.h*(s.spec.cycle||.35)},pose,time,phase(p.id))];},

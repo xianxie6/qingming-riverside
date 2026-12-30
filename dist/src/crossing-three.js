@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.module.js';
-import {createCrossingWorld} from './crossing-world.js?v=20-performance';
-import {createRiverWater,waterLevel} from './crossing-water.js?v=21-performance';
+import {createCrossingWorld} from './crossing-world.js?v=21-shared';
+import {createRiverWater,waterLevel} from './crossing-water.js?v=22-river';
 import {createTraces} from './crossing-traces.js?v=2-performance';
-import {createCourtyard} from './crossing-courtyard.js?v=17-particle-cache';
+import {createCourtyard} from './crossing-courtyard.js?v=18-compile';
 import {createJourney,journeyPose,ease} from './crossing-motion.js?v=13-soft';
 
 import {crossingQuality,createFrameBudget} from './crossing-quality.js';
@@ -40,7 +40,11 @@ export async function createCrossing(host,signal){
     // Start independent downloads together; the bridge does not wait for the meeting.
     const worldReady=createCrossingWorld(keep);
     let tunnel=null,tunnelError=null;
-    createCourtyard(keep,mobile,quality.particles).then(value=>{if(!disposed)tunnel=value;},error=>{tunnelError=error;});
+    createCourtyard(keep,mobile,quality.particles).then(async value=>{
+      if(disposed)return;
+      await value.prepare(renderer);
+      if(!disposed)tunnel=value;
+    }).catch(error=>{tunnelError=error;});
 
     const reflection=keep(new THREE.WebGLRenderTarget(quality.reflectionSize,quality.reflectionSize,{type:THREE.HalfFloatType,depthBuffer:true}));
     const reflectCamera=new THREE.PerspectiveCamera(),textureMatrix=new THREE.Matrix4();
@@ -127,6 +131,13 @@ export async function createCrossing(host,signal){
       host.style.setProperty('--crossing-mist',String(pose.fade));
       return pose;
     }
+    // Compile against the actual output targets. Otherwise the first
+    // draw links each material synchronously while the dialog is frozen.
+    renderer.setRenderTarget(paintedFrame);
+    const bridgePrograms=renderer.compileAsync(scene,camera);
+    renderer.setRenderTarget(null);
+    await Promise.all([bridgePrograms,renderer.compileAsync(paperScene,paperCamera)]);
+    if(disposed||signal.aborted)throw new DOMException('Cancelled','AbortError');
     draw(0,.016);
     return {dispose,guide(){if(departing||!atMeeting)return;departing=true;atMeeting=false;autoButton.disabled=true;range.disabled=true;journey.seek(.95);journey.toggle();},play(update){return new Promise((resolve,reject)=>{
       finish=resolve;let last=performance.now();

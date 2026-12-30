@@ -1,7 +1,7 @@
 import {CRANE,INN,CARGO,PORTER,PILE,HAULER,pileSlot,ease,haulFrame,haulerActivity,warehouseActorPose,floristWaveFrame,flowerDoorOpening,clipBehindFlowerCurtain} from './extension-workshop-state.js?v=haul-2';
-import {LIMITED_DIR,LIMITED_SCALE,measureSheet,alignCells,decoded} from './extension-limited-animation.js?v=limited-16';
+import {LIMITED_DIR,LIMITED_SCALE,measureSheet,alignCells,decoded} from './extension-limited-animation.js?v=limited-17';
 import {flowerCustomerPose,flowerFloristPose} from './extension-flower-customers.js?v=customers-3';
-import {flowerStreetPose,createFlowerStreetArt} from './extension-flower-street.js?v=street-4';
+import {flowerStreetPose,createFlowerStreetArt} from './extension-flower-street.js?v=street-5';
 
 // Horizontal wall sections, with the gate and foreground tree left clear.
 const WALL_ROSES=[
@@ -36,7 +36,11 @@ export function createStreetWorkshop(model,invalidate,{after=Promise.resolve()}=
     artMetrics[key]={stemX:weight?stemX/weight/tile.width:.5};
    }
   }else images[key]=image;
- }))).then(()=>{prepareCustomerFrames();streetArt=createFlowerStreetArt(images);prepareWallRoses();});
+ }))).then(async()=>{
+  prepareCustomerFrames();
+  streetArt=await createFlowerStreetArt(images);
+  prepareWallRoses();
+ });
  // The rope hauler's key poses are optional: without them the crane keeps its pull ring.
  let hauler=null;
  after.then(async()=>{

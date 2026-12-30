@@ -1,6 +1,6 @@
 import {start,end,clamp,stops,camera,nearest} from './daily-route.js';
-import {createStreet} from './daily-painter.js';
-import {stalls,greeting,playLute,quietLute} from './daily-life.js';
+import {createStreet} from './daily-painter.js?v=5';
+import {stalls,greeting,playLute,quietLute} from './daily-life.js?v=5';
 
 const $=id=>document.getElementById(id);
 const canvas=$('street'),seek=$('seek'),play=$('play'),speech=$('speech');
@@ -47,11 +47,13 @@ function refresh(v){
     seek.style.setProperty('--progress',progress+'%');
     seek.setAttribute('aria-valuetext',here.name+' '+Math.round(progress)+'%');
   }
+  const width=innerWidth;
   for(const {s,action} of controls){
-    const left=((s.at??s.focus)-v.left)/v.width*innerWidth;
-    action.hidden=!speech.hidden||left<0||left>innerWidth||!!drag?.moved;
+    const left=((s.at??s.focus)-v.left)/v.width*width;
+    const hidden=!speech.hidden||left<0||left>width||!!drag?.moved;
+    if(action.hidden!==hidden)action.hidden=hidden;
     if(action.hidden)continue;
-    action.style.left=clamp(left,49,innerWidth-49)+'px';
+    action.style.left=clamp(left,49,width-49)+'px';
     action.style.top=(s.y-v.top)/v.height*100+'%';
     if(s.kind)action.classList.toggle('near',Math.abs(s.at-p.x)<135);
   }

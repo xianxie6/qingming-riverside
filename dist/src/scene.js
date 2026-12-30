@@ -1,8 +1,8 @@
 const festivalEnabled=false,festivalGate={x:0,y:0};
 const drawFestivalGate=()=>{},drawFestivalLights=()=>{};
 import './seasons.js?v=4-lossless';
-import {ThreeWaterRenderer} from './water-three.js?v=6-river-fade';
-import {BackdropCache} from './scene-backdrop.js?v=1';
+import {ThreeWaterRenderer} from './water-three.js?v=7-compile';
+import {BackdropCache} from './scene-backdrop.js?v=2';
 import {MillWheel} from './mill-wheel.js?v=4';
 
 (() => {
@@ -510,6 +510,10 @@ import {MillWheel} from './mill-wheel.js?v=4';
     else travel(window.BridgeStory.station,'tow');
     frameCrossing();
   }
+  function setButtonText(button,text){
+    const span=button.querySelector('span');
+    if(span.textContent!==text)span.textContent=text;
+  }
   function updateCrossingUI(){
     const x=(window.BridgeStory.station-8-state.camera)*state.scale;
     const y=(streetY(window.BridgeStory.station)+49-state.viewY)*state.scale;
@@ -520,7 +524,7 @@ import {MillWheel} from './mill-wheel.js?v=4';
     towGrip.setAttribute('aria-valuenow',String(Math.round(crossing.tension*100)));
     towGrip.setAttribute('aria-valuetext',crossing.tension>.85?'用力过猛，放缓':crossing.tension>.3?'缆绳绷紧':'缆绳松开');
     towGrip.dataset.strain=String(crossing.tension>.85);
-    towGrip.querySelector('span').textContent=towLatch?'松绳':'向左拉';
+    setButtonText(towGrip,towLatch?'松绳':'向左拉');
     const start=document.querySelector('#bridgeStart');start.dataset.active=String(crossing.active);
     start.setAttribute('aria-label',crossing.active?(crossing.joined?'查看虹桥过船':'到桥边接绳'):'体验虹桥过船');
     start.disabled=!state.loaded||!boatSprite.width||!characters.ready;
@@ -582,7 +586,7 @@ import {MillWheel} from './mill-wheel.js?v=4';
   }
   function updateHailUI(){
     hailFerry.dataset.active=String(hailPending||aboard());
-    hailFerry.querySelector('span').textContent=hailPending?'候船':aboard()?'行舟':'招船';
+    setButtonText(hailFerry,hailPending?'候船':aboard()?'行舟':'招船');
     hailFerry.setAttribute('aria-label',hailPending?'画师正在招手等船':aboard()?'回到行舟画面':'招手乘船');
   }
   function board(){
@@ -803,7 +807,7 @@ import {MillWheel} from './mill-wheel.js?v=4';
     const winter=seasonController.id==='winter',weatherName=seasons.profiles[seasonController.id].weather;
     const weatherButton=document.querySelector('#weatherStart'),weatherActive=winter?snowing:rainEvent.active;
     weatherButton.dataset.active=String(weatherActive);weatherButton.setAttribute('aria-pressed',String(weatherActive));
-    weatherButton.setAttribute('aria-label',winter?(snowing?'停止落雪':'开始落雪'):weatherActive?`${weatherName}：${weatherSample.label}`:`体验${weatherName}`);weatherButton.title=weatherButton.getAttribute('aria-label');weatherButton.querySelector('span').textContent=winter?(snowing?'停雪':'落雪'):'时雨';
+    weatherButton.setAttribute('aria-label',winter?(snowing?'停止落雪':'开始落雪'):weatherActive?`${weatherName}：${weatherSample.label}`:`体验${weatherName}`);weatherButton.title=weatherButton.getAttribute('aria-label');setButtonText(weatherButton,winter?(snowing?'停雪':'落雪'):'时雨');
     painting.dataset.weather=weatherSample.stage;painting.dataset.rain=weatherSample.rain.toFixed(3);painting.dataset.wet=weatherSample.wet.toFixed(3);
     updateHailUI();
   }

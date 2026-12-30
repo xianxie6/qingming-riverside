@@ -1,9 +1,9 @@
 import {population as sourcePopulation} from './extension-people-data.js?v=people-4';
-import {createDisplayPopulation} from './extension-people-layout.js?v=haul-3';
-import {actionAt,createActionPlans,motionProfile} from './extension-motion.js?v=limited-20';
-import {createPuppetFrames} from './extension-puppet.js?v=limited-12';
+import {createDisplayPopulation} from './extension-people-layout.js?v=haul-4';
+import {actionAt,createActionPlans,motionProfile} from './extension-motion.js?v=limited-21';
+import {createPuppetFrames} from './extension-puppet.js?v=limited-13';
 import {reactionPose} from './extension-workshop-state.js?v=haul-2';
-import {createLimitedAnimation,LIMITED,decoded} from './extension-limited-animation.js?v=limited-16';
+import {createLimitedAnimation,LIMITED,decoded} from './extension-limited-animation.js?v=limited-17';
 export const population=createDisplayPopulation(sourcePopulation);
 
 // The lowest painted pixels on each side of every figure are its two soles.
@@ -20,20 +20,29 @@ export function footContacts(data,width,height,members=1){
 }
 export function createStreetPeople(invalidate,{poseFor=(_,pose)=>pose,occludes=()=>false,artFor=()=>null,drawPerson=()=>false}={},{limitedDir,initialX=0,after=Promise.resolve()}={}){
  const byId=new Map(population.people.map(p=>[p.id,p]));
- const limited=createLimitedAnimation(invalidate,{...(limitedDir?{dir:limitedDir}:{}),positionOf:id=>byId.get(id)?.x??0});
+ let visibleHits=[];
+ const limited=createLimitedAnimation(invalidate,{...(limitedDir?{dir:limitedDir}:{}),positionOf:id=>poses.get(id)?.x??byId.get(id)?.x??0});
  const sprites=new Map(),masks=new Map(),customMasks=new WeakMap(),poses=new Map(),plans=createActionPlans(population),puppets=createPuppetFrames(),reactions=new Map(),holds=new Map();let selected=null,started=-1;
  async function load(src){
   const image=new Image();image.decoding='async';
   for(let attempt=0;;attempt++){try{image.src=src;await decoded(image);break;}catch(error){if(attempt===2)throw error;image.removeAttribute('src');await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));}}
   // Bake each alpha-cropped figure once. Drawing the street never reloads images.
+  let start=performance.now();
   for(const p of population.people.filter(p=>p.src===src)){
+   if(performance.now()-start>4){
+    await new Promise(resolve=>setTimeout(resolve,0));
+    start=performance.now();
+   }
    const cw=image.width/p.cols,ch=image.height/p.rows,b=p.bounds;
    const sx=(p.sprite%p.cols+b.left)*cw,sy=(Math.floor(p.sprite/p.cols)+b.top)*ch,sw=(b.right-b.left)*cw,sh=(b.bottom-b.top)*ch;
    const tile=document.createElement('canvas');tile.width=Math.ceil(sw);tile.height=Math.ceil(sh);
-   const t=tile.getContext('2d');t.filter='saturate(.78)';t.drawImage(image,sx,sy,sw,sh,0,0,tile.width,tile.height);
+   const t=tile.getContext('2d',{willReadFrequently:true});t.filter='saturate(.78)';t.drawImage(image,sx,sy,sw,sh,0,0,tile.width,tile.height);
    const pixels=t.getImageData(0,0,tile.width,tile.height).data;
    p.feet=footContacts(pixels,tile.width,tile.height,p.members>1?2:1);
-   sprites.set(p.id,tile);masks.set(p.id,pixels);
+   // Hit tests need only the opacity channel once feet have been located.
+   const alpha=new Uint8Array(tile.width*tile.height);
+   for(let i=0;i<alpha.length;i++)alpha[i]=pixels[i*4+3];
+   sprites.set(p.id,tile);masks.set(p.id,alpha);
   }
   invalidate();
  }
@@ -44,7 +53,7 @@ export function createStreetPeople(invalidate,{poseFor=(_,pose)=>pose,occludes=(
  const ready=after.then(()=>Promise.all(Array.from({length:4},async()=>{while(queue.length){const src=nearest();try{await load(src);results.push({status:'fulfilled'});}catch(reason){results.push({status:'rejected',reason});}}}))).then(()=>results);
  // Key-pose sheets are extra detail: they start once the still figures are in.
  ready.then(()=>limited.start());
- function focus(x){focusX=x;limited.focus(x);}
+ function focus(x,halfWidth){focusX=x;limited.focus(x,halfWidth);}
  function draw(ctx,left,right,{time=0,motion=false,feedback=false,live=false,layers=[]}={}){
   const visible=[];
   for(const p of population.people){
@@ -56,6 +65,7 @@ export function createStreetPeople(invalidate,{poseFor=(_,pose)=>pose,occludes=(
    visible.push({p,pose,response});
   }
   visible.sort((a,b)=>a.pose.y-b.pose.y);
+  if(live)visibleHits=visible.slice().reverse();
   // Props such as door cloth and sacks are interleaved with people by depth.
   const props=[...layers].sort((a,b)=>a.y-b.y);let nextProp=0;
   for(const {p,pose,response} of visible){
@@ -82,21 +92,29 @@ export function createStreetPeople(invalidate,{poseFor=(_,pose)=>pose,occludes=(
  }
  function position(p){return {...p,...poses.get(p.id)};}
  function hit(x,y,padding=0){
-  const actors=population.people.map(position).sort((a,b)=>b.y-a.y);
-  for(const p of actors){
-   const custom=artFor(p),image=custom||sprites.get(p.id);if(!image||occludes(p))continue;
+  // The live pass already culled and depth-sorted these figures. Test
+  // bounds before reading a custom pose, even during pointer movement.
+  for(const {p:person,pose} of visibleHits){
+   const scale=pose.scale||1;
+   let u=((x-pose.x)/scale+person.w/2)/person.w;
+   const v=((y-pose.y)/scale+person.h)/person.h;
+   if(pose.flip)u=1-u;
+   if(u<0||u>=1||v<0||v>=1)continue;
+   const p={...person,...pose};
+   if(occludes(p))continue;
    if(p.clip&&(x<p.clip.x||x>p.clip.x+p.clip.w||y<p.clip.y||y>p.clip.y+p.clip.h))continue;
+   const custom=artFor(p),image=custom||sprites.get(p.id);if(!image)continue;
    let pixels=masks.get(p.id);
    if(custom){
     if(!customMasks.has(custom)){const c=document.createElement('canvas');c.width=custom.width;c.height=custom.height;const t=c.getContext('2d',{willReadFrequently:true});t.drawImage(custom,0,0);customMasks.set(custom,t.getImageData(0,0,c.width,c.height).data);}
     pixels=customMasks.get(custom);
    }
-   const scale=p.scale||1;
-   let u=((x-p.x)/scale+p.w/2)/p.w;const v=((y-p.y)/scale+p.h)/p.h;
-   if(p.flip)u=1-u;
-   if(u>=0&&u<1&&v>=0&&v<1&&pixels[(Math.floor(v*image.height)*image.width+Math.floor(u*image.width))*4+3]>30)return population.people.find(q=>q.id===p.id);
+   const index=Math.floor(v*image.height)*image.width+Math.floor(u*image.width);
+   if(pixels[custom?index*4+3:index]>30)return person;
   }
-  if(padding){const p=actors.filter(p=>sprites.has(p.id)&&!occludes(p)&&Math.abs(x-p.x)<p.w/2+padding&&y>p.y-p.h-padding&&y<p.y+padding).sort((a,b)=>Math.hypot(x-a.x,y-a.y+a.h/2)-Math.hypot(x-b.x,y-b.y+b.h/2))[0];return p&&population.people.find(q=>q.id===p.id);}
+  if(!padding)return;
+  const actors=visibleHits.map(({p,pose})=>({...p,...pose}));
+  const p=actors.filter(p=>sprites.has(p.id)&&!occludes(p)&&Math.abs(x-p.x)<p.w/2+padding&&y>p.y-p.h-padding&&y<p.y+padding).sort((a,b)=>Math.hypot(x-a.x,y-a.y+a.h/2)-Math.hypot(x-b.x,y-b.y+b.h/2))[0];return p&&byId.get(p.id);
  }
  function animatedReaction(p){return reactions.get(p.id);}
  // A greeted walker stops on the spot; the route resumes from there afterwards.

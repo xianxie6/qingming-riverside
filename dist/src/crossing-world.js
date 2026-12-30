@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import {assemblyProgress,ease} from './crossing-motion.js';
+import {assemblyProgress,ease} from './crossing-motion.js?v=13-soft';
 import {timberBreath,createRowingRig,rowingPoint,paddleThroughHands,rowingStroke,rowingShaft} from './crossing-details.js?v=19-grip-depth';
 
 // Original procedural meshes. No external model or photographed bridge is used.
@@ -163,8 +163,9 @@ export async function createCrossingWorld(keep){
   for(const batch of batches)batch.m.material=inkTimber;
   hull.material=inkHull;boat.traverse(object=>{if(object.material===coverMat)object.material=inkCanopy;});
   if(window.ScrollFeatured&&window.Inhabitants){
-    const figures=new window.ScrollFeatured.Characters();await figures.assetsReady;
-    const frame=figures.sprites.boatman,texture=keep(new THREE.CanvasTexture(frame.texture));texture.colorSpace=THREE.SRGBColorSpace;
+    const figures=window.QingmingFestivalActors?.characters??new window.ScrollFeatured.Characters();
+    await figures.assetsReady;
+    const frame=(figures.springSprites??figures.sprites).boatman,texture=keep(new THREE.CanvasTexture(frame.texture));texture.colorSpace=THREE.SRGBColorSpace;
     man.clear();rowerArt=frame;
     const columns=[...new Set([...Array.from({length:33},(_,i)=>i/32),...frame.grips.map(uv=>uv[0])])].sort((a,b)=>a-b);
     const rows=[...new Set([...Array.from({length:49},(_,i)=>i/48),...frame.grips.map(uv=>uv[1])])].sort((a,b)=>a-b);

@@ -23,28 +23,31 @@ function matte(image,x0,cw,{lightest=206,grey=26,band=4}={}){
   const h=image.naturalHeight,size=cw*h;
   const canvas=document.createElement('canvas');canvas.width=cw;canvas.height=h;
   const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(image,x0,0,cw,h,0,0,cw,h);
-  const pixels=c.getImageData(0,0,cw,h),d=pixels.data,seen=new Uint8Array(size),stack=[];
+  const pixels=c.getImageData(0,0,cw,h),d=pixels.data,seen=new Uint8Array(size),queue=new Int32Array(size);
   const low=i=>Math.min(d[i*4],d[i*4+1],d[i*4+2]),chroma=i=>Math.max(d[i*4],d[i*4+1],d[i*4+2])-low(i);
   const paper=i=>low(i)>lightest&&chroma(i)<grey;
-  for(let x=0;x<cw;x++)stack.push(x,(h-1)*cw+x);
-  for(let y=0;y<h;y++)stack.push(y*cw,y*cw+cw-1);
-  while(stack.length){
-    const i=stack.pop();if(seen[i]||!paper(i))continue;seen[i]=1;
-    const x=i%cw;if(x>0)stack.push(i-1);if(x<cw-1)stack.push(i+1);if(i>=cw)stack.push(i-cw);if(i<cw*(h-1))stack.push(i+cw);
+  // Enqueue each pixel once, then reuse this buffer for the distance band.
+  let head=0,tail=0;
+  const visit=i=>{if(!seen[i]&&paper(i)){seen[i]=1;queue[tail++]=i;}};
+  for(let x=0;x<cw;x++){visit(x);visit((h-1)*cw+x);}
+  for(let y=0;y<h;y++){visit(y*cw);visit(y*cw+cw-1);}
+  while(head<tail){
+    const i=queue[head++],x=i%cw;
+    if(x)visit(i-1);if(x<cw-1)visit(i+1);if(i>=cw)visit(i-cw);if(i<size-cw)visit(i+cw);
   }
-  // Pure paper enclosed by the figure (between a sash and the body) is
-  // background too, although the edge fill cannot reach it.
-  for(let i=0;i<size;i++)if(!seen[i]&&low(i)>247&&chroma(i)<6)seen[i]=1;
-  // Distance from the paper, out to `band` pixels into the figure.
-  const distance=new Uint8Array(size).fill(255);let queue=[];
-  for(let i=0;i<size;i++)if(seen[i]){distance[i]=0;queue.push(i);}
-  for(let step=1;step<=band&&queue.length;step++){
-    const next=[];
-    for(const i of queue){
-      const x=i%cw;
-      for(const j of [x>0?i-1:-1,x<cw-1?i+1:-1,i-cw,i+cw])if(j>=0&&j<size&&distance[j]===255){distance[j]=step;next.push(j);}
-    }
-    queue=next;
+  // Include pure paper trapped between the sash and the body.
+  const distance=new Uint8Array(size).fill(255);
+  head=tail=0;
+  for(let i=0;i<size;i++)if(seen[i]||(low(i)>247&&chroma(i)<6)){
+    seen[i]=1;distance[i]=0;queue[tail++]=i;
+  }
+  const mark=(i,step)=>{if(distance[i]===255){distance[i]=step;queue[tail++]=i;}};
+  while(head<tail){
+    const i=queue[head++],step=distance[i]+1;
+    if(step>band)break;
+    const x=i%cw;
+    if(x)mark(i-1,step);if(x<cw-1)mark(i+1,step);
+    if(i>=cw)mark(i-cw,step);if(i<size-cw)mark(i+cw,step);
   }
   const ramp=(v,a,b)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
   let left=cw,top=h,right=0,bottom=0;
@@ -80,16 +83,19 @@ function boatman(image){
 }
 // Four key poses of the pipa singer. Each is aligned on her straw cushion:
 // the alpha centre of the lowest rows, and the bottom edge.
-function singerFrames(image){
+async function singerFrames(image){
   const cell=image.naturalWidth/4;
-  return Array.from({length:4},(_,i)=>{
+  const frames=[];
+  for(let i=0;i<4;i++){
+    await new Promise(resolve=>setTimeout(resolve,0));
     const {texture}=matte(image,Math.round(i*cell),Math.round(cell),{lightest:244,grey:10,band:24});
     const w=texture.width,h=texture.height,band=Math.round(h*.1);
     const data=texture.getContext('2d').getImageData(0,h-band,w,band).data;
     let sum=0,weight=0;
     for(let k=0;k<w*band;k++){const a=data[k*4+3];if(a>128){sum+=(k%w)*a;weight+=a;}}
-    return {texture,anchor:weight?sum/weight:w/2};
-  });
+    frames.push({texture,anchor:weight?sum/weight:w/2});
+  }
+  return frames;
 }
 // Pluck and begin, sing out, pluck, hold the high note, roll a tremolo with
 // eyes closed, then smile and shift the hand: about seven seconds a phrase.
@@ -115,8 +121,8 @@ export function createRiverBoats({min,max,lanes}){
   // then starts from its first pluck at `performFrom` on the water clock.
   let performFrom=null;
   const mix=document.createElement('canvas');
-  const ready=Promise.all(['assets/boat.webp','assets/boat-passenger-clear.webp','assets/featured-characters-v7.webp','assets/boat-singer-v1.webp'].map(loadImage)).then(([boat,clear,sheet,song])=>{
-    sprite=boatSprite(boat);ferry=boatSprite(clear);crew=boatman(sheet);singer=singerFrames(song);
+  const ready=Promise.all(['assets/boat.webp','assets/boat-passenger-clear.webp','assets/featured-characters-v7.webp','assets/boat-singer-v1.webp'].map(loadImage)).then(async([boat,clear,sheet,song])=>{
+    sprite=boatSprite(boat);ferry=boatSprite(clear);crew=boatman(sheet);singer=await singerFrames(song);
   });
   ready.catch(error=>console.warn('River boats unavailable',error));
   const fleet=lanes.flatMap((lane,l)=>Array.from({length:lane.count},(_,i)=>({lane,phase:i/lane.count+l*.37,id:l*10+i,singer:lane.singer===i})));
@@ -239,7 +245,7 @@ export function createRiverBoats({min,max,lanes}){
     ctx.globalAlpha=1;
   }
   function draw(ctx,time,left,right){
-    if(!sprite||!crew)return;
+    if(!sprite||!crew||!singer)return;
     const boats=fleet.map(b=>position(b,time)).filter(b=>b.x>left-120&&b.x<right+120).sort((a,b)=>a.y-b.y);
     for(const b of boats){
       const t=b.time;

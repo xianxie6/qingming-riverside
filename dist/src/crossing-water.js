@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import {ThreeWaterRenderer} from './water-three.js?v=2-shared-river';
+import {ThreeWaterRenderer} from './water-three.js?v=7-compile';
 
 export const waterLevel=.015;
 const vertexShader=`
@@ -10,6 +10,8 @@ const fragmentShader=`
 uniform float uTime,uBankY,ring,ringOpacity;uniform sampler2D inkMap,reflectionMap;
 uniform vec3 eye;uniform vec2 paddle;uniform vec4 ripples[12];
 varying vec3 worldPosition;varying vec4 mirrorCoord;
+// The bridge has one continuous quay, unlike the extended street.
+float bankAt(float x){return uBankY;}
 ${ThreeWaterRenderer.riverSurfaceShader}
 vec3 encoded(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),c));}
 vec3 linear(vec3 c){return mix(c/12.92,pow((max(c,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
@@ -26,7 +28,9 @@ void main(){
   // the quay is sampled; displacement, shade and highlights are shared code.
   vec2 uv=vec2(mirror(.47+p.x*.044),.015+mirror((p.y+12.)*.17)*.10);
   uv+=vec2(dx*16./2171.,-dy*3.4/724.);uv.y=clamp(uv.y,.01,.13);
-  vec3 color=linear(shadeRiver(encoded(texture2D(inkMap,uv).rgb),spec,h));
+  float depth=painted.y-uBankY;
+  float streak=seams(painted,currentAt(depth))*smoothstep(4.,30.,depth);
+  vec3 color=linear(shadeRiver(encoded(texture2D(inkMap,uv).rgb),spec,h,streak));
   vec3 n=normalize(vec3(-dx,1.,-dy*.32)),view=normalize(eye-worldPosition);
   vec2 reflectionUv=clamp(mirrorCoord.xy/mirrorCoord.w+n.xz*.013,vec2(.003),vec2(.997));
   float reflectance=.025+.055*pow(1.-max(0.,dot(n,view)),3.);
@@ -50,7 +54,7 @@ void main(){
     }
   }
   float distanceToEye=length(eye-worldPosition);
-  float shadow=exp(-pow(p.y*.32,2.))*exp(-pow(p.x/8.,8.));color*=1.-shadow*.07;
+  float shadow=exp(-pow(abs(p.y)*.32,2.))*exp(-pow(abs(p.x)/8.,8.));color*=1.-shadow*.07;
   color=mix(color,vec3(.64,.62,.49),1.-exp(-pow(distanceToEye*.004,2.)));
   gl_FragColor=vec4(color,1.);
   #include <colorspace_fragment>

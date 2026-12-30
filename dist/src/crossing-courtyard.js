@@ -32,7 +32,13 @@ export async function createCourtyard(keep,mobile,particleCount){
   }
   let burstStart=-100,lastTime=0,lastNumber=-1,greetingStart=null;
   let pointerX=0,pointerY=0;const cursor=new THREE.Vector3(),ray=new THREE.Vector3();
-  return {burst(){burstStart=lastTime;},texture:target.texture,count:hero.count,render(renderer,progress,time,width,height,pointer,departing=false){
+  function prepare(renderer){
+    const previous=renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    try{return renderer.compileAsync(scene,camera);}
+    finally{renderer.setRenderTarget(previous);}
+  }
+  return {prepare,burst(){burstStart=lastTime;},texture:target.texture,count:hero.count,render(renderer,progress,time,width,height,pointer,departing=false){
     const blend=ease(.685,.765,progress);if(!blend)return 0;
     const w=Math.round(width),h=Math.round(height);if(target.width!==w||target.height!==h)target.setSize(w,h);
     lastTime=time;

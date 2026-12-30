@@ -1,4 +1,4 @@
-import {refineFlowerStreetPeople} from './extension-flower-street.js?v=street-4';
+import {refineFlowerStreetPeople} from './extension-flower-street.js?v=street-5';
 import {PORTER} from './extension-workshop-state.js?v=haul-2';
 // Display sizes share the original scene population.
 export const STREET_PERSON_SCALE=1.15;

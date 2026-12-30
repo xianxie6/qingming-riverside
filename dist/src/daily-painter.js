@@ -1,6 +1,7 @@
-import {createAir,clearPlumes,windAt} from "./daily-air.js";
+import {stitch} from './daily-panorama.js?v=5';
+import {createAir,windAt} from "./daily-air.js?v=5";
 import {clamp,districts} from './daily-route.js';
-import {stalls,drawStall,accessories} from './daily-life.js';
+import {stalls,drawStall,accessories} from './daily-life.js?v=5';
 
 const {ScrollWorld:world,ScrollMovement:move,ScrollFeatured:featured,ScrollLife:life}=window;
 const tau=2*Math.PI;
@@ -14,37 +15,26 @@ async function image(src){
   await img.decode();return img;
 }
 
-// Keep the center plate at its original coordinates. Blend only the margins of
-// the side districts, with a longer feather above the roofs and in the water.
+// Build each 6516px panorama once, away from the walking animation.
+// Keep the original images available for browsers without module workers.
 async function panorama(period){
-  const [west,center,east]=await Promise.all(districts.map(id=>image(`assets/daily/${period}-${id}.webp`)));
-  const c=surface(6516,724);
-  c.drawImage(west,0,0,2196,724);
-  c.drawImage(east,4320,0,2196,724);
-  const layer=surface(2172,724);
-  layer.drawImage(center,0,0);
-  layer.globalCompositeOperation='destination-out';
-  for(const edge of [0,2172]){
-    const sign=edge===0?1:-1;
-    const fade=layer.createLinearGradient(edge,0,edge+24*sign,0);
-    fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');
-    layer.fillStyle=fade;layer.fillRect(edge,0,24*sign,724);
+  const images=await Promise.all(districts.map(id=>image(`assets/daily/${period}-${id}.webp`)));
+  if(window.Worker&&window.OffscreenCanvas&&window.createImageBitmap){
+    let worker,timer;
+    try{
+      const tiles=await Promise.all(images.map(img=>createImageBitmap(img)));
+      worker=new Worker(new URL('./daily-panorama.js?v=5',import.meta.url),{type:'module'});
+      return await new Promise((resolve,reject)=>{
+        timer=setTimeout(()=>reject(new Error('Panorama worker timed out')),8000);
+        worker.onmessage=event=>resolve(event.data);
+        worker.onmessageerror=reject;
+        worker.onerror=event=>{event.preventDefault();reject(event);};
+        worker.postMessage({tiles,period},tiles);
+      });
+    }catch(error){console.warn('Using local panorama compositor',error);}
+    finally{clearTimeout(timer);worker?.terminate();}
   }
-  c.drawImage(layer.canvas,2172,0);
-  // Reflected edge pixels extend the neighboring sky without moving the street.
-  for(const x of [2172,4344]){
-    const strip=surface(260,724);
-    strip.translate(260,0);strip.scale(-1,1);strip.drawImage(c.canvas,x-130,0,260,724,0,0,260,724);
-    strip.resetTransform();strip.globalCompositeOperation='destination-in';
-    const fade=strip.createLinearGradient(0,0,260,0);
-    for(const [u,a] of [[0,0],[.5,.5],[1,0]])fade.addColorStop(u,`rgba(0,0,0,${a})`);
-    strip.fillStyle=fade;strip.fillRect(0,0,260,724);
-    const yFade=strip.createLinearGradient(0,0,0,724);
-    for(const [u,a] of [[0,1],[.2,.85],[.38,0],[.76,0],[.82,.9],[1,1]])yFade.addColorStop(u,`rgba(0,0,0,${a})`);
-    strip.fillStyle=yFade;strip.fillRect(0,0,260,724);
-    c.drawImage(strip.canvas,x-130,0);
-  }
-  clearPlumes(c,period==='dusk'?1:0);return c.canvas;
+  return stitch(images,period);
 }
 
 function glow(c,x,y,r,color,opacity){
@@ -166,7 +156,9 @@ export async function createStreet(canvas){
     if(!loading)loading=panorama('dusk').then(art=>dusk=art).catch(error=>{loading=null;throw error;});
     return loading;
   }
-  twilight().catch(()=>{}); // A failed background request can be retried on selection.
+  // First paint has priority. A dusk deep link or an explicit selection
+  // starts immediately and shares the same promise.
+  if(!navigator.connection?.saveData)requestAnimationFrame(()=>setTimeout(()=>twilight().catch(()=>{}),350));
   function vessel(g,x,y,time,night){
     g.save();g.translate(x,y+1.5*Math.sin(time*1.64));
     for(let i=0;i<5;i++){
