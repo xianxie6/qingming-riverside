@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>渔火 · 汴河朝暮</title>
+<link rel="icon" href="data:,">
+<link rel="preload" as="image" href="./actor/quay-dusk.webp">
+<link rel="stylesheet" href="./river.css">
+<link rel="modulepreload" href="../vendor/three.module.js"></head>
+<body>
+<main id="scene">
+<canvas id="river" aria-label="点击水面向鱼群撒食，观鱼时可划线投喂，按空格键投喂" tabindex="0"></canvas>
+<canvas id="spray" aria-hidden="true"></canvas>
+<div class="shade"></div>
+<header>
+ <div class="name"><a href="../index.html" title="返回长卷" aria-label="返回长卷"><svg viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M5 12h15"/></svg></a><h1>渔火</h1></div>
+ <div class="period" role="group" aria-label="时辰">
+  <button id="dawn" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>晨光</button>
+  <button id="dusk" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M19.8 14A8.8 8.8 0 0 1 10 4a8.2 8.2 0 1 0 9.8 10Z"/></svg>暮色</button>
+ </div>
+ <div class="tools">
+  <button id="clean" aria-label="隐藏界面" aria-pressed="false" title="隐藏界面（H），轻点画面恢复"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3L21 21"/></svg></button>
+  <button id="sound" aria-label="水声" aria-pressed="false" title="水声"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="off" d="m17 10 5 5m-5 0 5-5"/><path class="on" d="M17 9q3 3 0 6m2.5-9q6 6 0 12"/></svg></button>
+  <button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+ </div>
+</header>
+<footer>
+ <div class="talk" aria-live="polite"><div>老渔翁</div><p>往水里撒一把，瞧瞧谁先来。</p></div>
+ <div class="lenses" role="group" aria-label="镜头" title="拖动转向，滚轮或双指缩放，H 隐藏界面">
+  <button data-shot id="wide" aria-pressed="true">全景</button>
+  <button data-shot id="close" aria-pressed="false">近景</button>
+  <button data-shot id="macro" aria-pressed="false">微距</button>
+  <button data-shot id="side" aria-pressed="false">侧面</button>
+  <button data-shot id="pond" aria-pressed="false" title="在水面划线投喂（5）">观鱼</button>
+  <button id="movie" aria-pressed="false" title="15 秒晨暮运镜（M）"><svg viewBox="0 0 24 24"><path class="play" d="M6 4l13 8-13 8Z"/><path class="halt" d="M6 6h12v12H6Z"/></svg><span>运镜 15 秒</span></button>
+ </div>
+ <button id="feed"><svg viewBox="0 0 32 32"><path d="M3 16Q14 3 24 15L30 10Q28 16 30 22L24 17Q14 29 3 16ZM11 11Q15 16 11 21"/><circle cx="8.5" cy="15.5" r=".72" fill="currentColor"/><path d="M13 10l3-3 5 4"/></svg>撒一把鱼食</button>
+</footer>
+<div id="status" role="status">正在入画…</div>
+</main>
+<script type="module" src="./js/river-XTJFNDO5.js"></script>
+</body></html>

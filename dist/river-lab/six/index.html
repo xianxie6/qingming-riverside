@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#19140f"><link rel="icon" href="data:,">
+<title>汴河朝暮 · 沿河六景</title><link rel="stylesheet" href="./stage.css"><link rel="stylesheet" href="../six/closeups.css">
+<link rel="modulepreload" href="../../vendor/three.module.js"></head><body>
+<canvas id="scene" tabindex="0" aria-label="拖动物件互动，拖空处转动视角，滚轮缩放。"></canvas>
+<header>
+ <div class="title"><a class="round" id="back" href="../street.html" aria-label="回到长街" title="回到长街"><svg viewBox="0 0 24 24"><path d="M4 12h16M10 6l-6 6 6 6"/></svg></a><h1></h1></div>
+ <div class="switch"><button id="day"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>晨光</button><button id="night"><svg viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg>暮色</button></div>
+ <div class="options"><button class="round" id="sound" aria-pressed="false" aria-label="环境声" title="环境声 S"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="M16 10l5 5m-5 0 5-5"/></svg></button>
+ <button class="round" id="hide" aria-label="隐藏界面" title="隐藏界面 H"><svg viewBox="0 0 24 24"><path d="M2 9V3h6m8 0h6v6m0 6v6h-6m-8 0H2v-6M9 12h6"/></svg></button></div>
+</header>
+<div id="aim" hidden><i></i><span></span></div>
+<aside id="extra" hidden></aside>
+<footer>
+ <div class="legend"><div class="step"><span id="numeral"></span><b id="stage"></b><div id="marks"></div></div><p id="hint" aria-live="polite"></p></div>
+ <nav class="switch lenses" aria-label="切换视角"><div id="views"></div><button id="film" aria-pressed="false">▷ 运镜 15 秒</button></nav>
+ <div class="action"><button id="reset" class="round" aria-label="从头开始" title="从头开始 R"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 6m-1-6V4m0 6h6"/></svg></button><button id="next"></button></div>
+</footer>
+<div id="loading" role="status"><i></i><span>沿河寻访</span></div>
+<script type="module" src="../js/stage-W2ELX2R3.js"></script>
+</body></html>

@@ -1,0 +1,60 @@
+/* A single reach for all camera distances. The time button keeps its
+   full accessible text when the visual caption contracts on a phone. */
+@media(max-width: 580px) and (min-height: 521px){
+  footer nav.lenses {
+    display:flex;
+    box-sizing:border-box;
+    height:43px;
+    width:min(calc(100vw - 30px),430px);
+    padding:3px;
+    gap:1px;
+    min-width:0;
+    max-width:100%;
+    align-items:stretch;
+    justify-content:space-evenly;
+  }
+  nav.lenses #views{flex:1 1 auto;gap:0;min-width:0}
+  footer nav.lenses button[data-view]{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:1 1 0;
+    min-width:0;
+    font-size:clamp(12px,3.54vw,14px);
+    padding:0;
+    height:100%;
+    letter-spacing:.045em;
+    border-radius:21px;
+  }
+  footer nav.lenses #film{
+    flex:0 0 clamp(52px,15vw,69px);
+    height:100%;
+    padding:0;
+    font-size:0;
+    letter-spacing:0;
+    white-space:nowrap;
+    align-items:center;
+    display:flex;
+    justify-content:center;
+    gap:0;
+    line-height:35px;
+  }
+  footer nav.lenses #film::before{
+    font-size:clamp(12px,3.58vw,14px);
+    content:"▷ 15秒";
+    font-variant-numeric:tabular-nums;
+  }
+  footer nav.lenses #film[aria-pressed=true]::before{content:"Ⅱ 接手"}
+  footer:has(nav.lenses) {grid-template-columns:minmax(0,1fr) auto}
+  footer .copy,footer .legend{min-width:0;max-width:100%}
+  footer .copy b{white-space:normal}
+}
+@media(max-width:365px) and (min-height:521px){
+  header:has(#study) .switch{left:36%;padding:3px}
+  header:has(#study) .switch button{padding-inline:8px;font-size:13px}
+  header #study {padding-inline:6px}
+  footer nav.lenses{width:calc(100vw - 24px)}
+  footer #reset{width:34px}
+  footer #next{padding-inline:8px;font-size:14px}
+}
+

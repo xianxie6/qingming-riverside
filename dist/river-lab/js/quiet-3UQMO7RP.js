@@ -1,0 +1,1 @@
+import"./part-AJJ3ULMT.js";import{createStreet as a}from"../../src/daily-painter.js";async function o(t){let e=await a(t),r=window.frameElement;return{...e,paint(...n){if(!(document.hidden||r?.hasAttribute("data-covered")))return e.paint(...n)}}}export{o as createStreet};

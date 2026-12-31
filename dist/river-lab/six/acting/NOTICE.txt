@@ -1,0 +1,6 @@
+This scene uses motion measurements derived from PortraitOrbit by Rafael Carício
+https://huggingface.co/spaces/rafaelcaricio/portrait-acting-studio
+Licensed under Apache License 2.0 (see Apache-2.0.txt). Source data revision
+67d026ebaf4284fae4d000a148d8f28856e8f297. See orbit.js and response.js
+for local reductions and changes. The local performances re-time and combine
+selected channels to follow the actors' own scene events and geometry.

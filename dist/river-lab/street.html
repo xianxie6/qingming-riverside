@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4e7c8">
+<link rel="icon" href="data:,">
+<title>汴河朝暮 · 沿河六景</title>
+<link rel="stylesheet" href="./six/scroll.css">
+</head>
+<body>
+<iframe id="street" title="汴河朝暮"></iframe>
+<dialog id="guide" aria-labelledby="guide-title">
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="38" y1="8" x2="177" y2="218">
+   <stop stop-color="#a07234"/><stop offset=".18" stop-color="#fce2a2"/><stop offset=".38" stop-color="#bd8341"/>
+   <stop offset=".57" stop-color="#e7b66c"/><stop offset=".78" stop-color="#865125"/><stop offset="1" stop-color="#e3b460"/>
+  </linearGradient>
+  <linearGradient id="grip"><stop stop-color="#452616"/><stop offset=".28" stop-color="#ca974e"/><stop offset=".42" stop-color="#ffe5a5"/><stop offset=".72" stop-color="#925622"/><stop offset="1" stop-color="#492812"/></linearGradient>
+  <g id="fan-rim" fill="none">
+   <circle cx="110" cy="110" r="105" stroke="#71522e" stroke-width="5"/>
+   <circle cx="110" cy="110" r="105" stroke="url(#gold)" stroke-width="3.5"/>
+   <circle cx="110" cy="110" r="107.7" stroke="#fff1bf" stroke-width=".9"/>
+   <circle cx="110" cy="110" r="102" stroke="#f3d68f" stroke-width="1"/>
+   <circle cx="110" cy="110" r="104" stroke="#684020" stroke-width="1.3" stroke-dasharray=".6 2.4" opacity=".53"/>
+   <path d="M105.4 218h9.2l-1.4 22h-6.4Z" fill="url(#grip)" stroke="#624726" stroke-width=".8"/>
+   <path d="M86 209Q97 210 109 201Q122 211 134 209Q133 216 122 216Q117 216 115 223H105Q103 216 98 216Q90 216 86 209Z" stroke="#89542a" fill="url(#gold)"/>
+   <path d="M84 208Q93 208 99 204L110 195L121 204Q127 208 136 208Q131 215 121 213L110 220L99 213Q89 215 84 208Z" stroke="#ffdda1" stroke-width="1.3" fill="#604022"/>
+   <path d="M89 210Q98 209 102 205L110 199L118 205Q122 209 131 210Q122 210 118 212L110 216L102 212Q98 210 89 210Z" fill="url(#gold)"/>
+   <path d="M102 208L110 202L118 208L110 214Z" fill="#783720"/>
+   <circle cx="110" cy="207.8" r="2.8" fill="#f6c97f"/>
+   <path d="M104 222h12m-12 3h12m-11.7 11.8h11.4m-11 2.8h10.6" stroke="#70431e" stroke-width="2.1"/>
+   <path d="M104 221h12m-12 3h12m-11.7 11.8h11.4m-11 2.8h10.6" stroke="#f4d291" stroke-width="1.2"/>
+  </g>
+  <g id="wake" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.2">
+   <path d="M1 16c35 0 46-10 68-9s21 9 42 9h49c12 0 22-3 27-8q5 8 16 8M38 18q8 0 23-5t30 2M136 12h22c12 0 16-8 23-8M185 17l3-3 3 3-3 3Z"/>
+   <path d="M104 21q35 3 54-1M56 21q12-6 24-2" opacity=".68"/>
+  </g>
+ </defs></svg>
+ <div class="mount">
+  <div class="painting" aria-hidden="true"></div>
+  <div class="silk" aria-hidden="true"></div>
+  <header>
+   <div class="title">
+    <h1 id="guide-title" autofocus tabindex="-1"><span>沿</span><span>河</span><span>六</span><span>景</span></h1>
+    <span class="seal" aria-label="汴河朝暮"><i>汴河</i><i>朝暮</i></span>
+    <div class="inscription"><svg viewBox="0 0 204 26" aria-hidden="true"><use href="#wake"/></svg><span id="instruction" role="status">展卷中</span><svg viewBox="0 0 204 26" aria-hidden="true"><use href="#wake"/></svg></div>
+   </div>
+   <div class="period" role="group" aria-label="选择时辰">
+    <button data-time="dawn"><svg viewBox="0 0 34 30" aria-hidden="true"><circle cx="17" cy="14" r="7.2" fill="currentColor" stroke="none"/><path d="M17 1v2.5M8 5l1.8 1.8M26 5l-1.8 1.8M3 14h3m22 0h3M1 22h15m4 0h12M7 26h17"/></svg>晨光</button>
+    <button data-time="dusk"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M18 3A10.5 10.5 0 1 0 28 18 11 11 0 0 1 18 3Z"/><path d="m26 3 .9 3.4L30 8l-3.1 1.1L26 13l-1-3.9L22 8l3-1.6Z" fill="currentColor" stroke="none"/><path d="M4 26h14m3 0h7"/></svg>暮色</button>
+   </div>
+   <button id="walk" aria-label="收起画卷，回到长街" title="回到长街 Esc"><svg viewBox="0 0 32 26" aria-hidden="true"><path d="M3 11h17q9 0 9 8a5 5 0 0 1-5 5h-6M12 3 3 11l9 8"/></svg><span>回到长街</span></button>
+  </header>
+  <nav aria-label="按沿街方位选择场景"></nav>
+  <footer aria-hidden="true">
+   <span>西郊</span>
+   <div class="course">
+    <div class="progress"></div>
+    <svg class="boat" viewBox="0 0 110 52" fill="currentColor">
+     <path d="M7 32q26 6 72 4l25-6-7 9-11 4H22L9 37Z M29 33q2-15 12-15h22q9 0 11 15H61q-1-11-9-11-6 0-8 11Z"/>
+     <path d="M42 33q2-12 10-12M58 19q8 0 10 14M19 34v-6l-4-2m4 2 10 2M81 36l4-11 4-2 7 7M86 24l6 10M104 9 80 39" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+     <path d="M79 19l6-3 7 5-7-1-3 1ZM84 21q2-4 4 0v3h-4Z"/>
+     <path d="M3 45h56m6 0h37m-83 4h12m8-1h46" stroke="currentColor" fill="none" stroke-linecap="round"/>
+    </svg>
+   </div>
+   <span>桥东</span>
+  </footer>
+ </div>
+</dialog>
+<script type="module" src="./js/scroll-26JVF32V.js"></script>
+</body></html>

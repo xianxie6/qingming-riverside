@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>临河茶肆 · 宋式点茶</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./tea.css"><link rel="stylesheet" href="../six/closeups.css">
+<link rel="modulepreload" href="../../vendor/three.module.js"></head>
+<body>
+<main>
+<canvas id="scene" tabindex="0" aria-label="按住汤瓶点茶，在盏内划动茶筅。拖动画面调整视角，滚轮缩放。"></canvas>
+<header><div class="title"><a id="back" href="../street.html?at=tea" aria-label="回到长街" title="回到长街">←</a><h1>临河茶肆</h1></div>
+<div class="switch"><button id="dawn" aria-pressed="true">晨光</button><button id="dusk" aria-pressed="false">暮色</button></div>
+<div class="tools"><button id="study">赏器</button><button id="sound" aria-label="茶水声" title="茶水声" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="off" d="M16 9l6 6m0-6-6 6"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button><button id="hide" aria-label="隐藏界面" title="隐藏界面（H）"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M4 3L21 21"/><circle cx="12" cy="12" r="3"/></svg></button></div></header>
+<aside id="exhibit" hidden>
+<div><strong id="caption"></strong><span id="folio"></span></div>
+<p id="usage"></p>
+<div class="leaf"><button id="previous" aria-label="上一件">←</button><button id="next">下一件 →</button><button id="leave">回到茶席</button></div>
+</aside>
+<footer><div class="speech"><strong id="stage">一汤 · 调膏</strong><span id="marks" aria-hidden="true"></span><p id="line" aria-live="polite">盏已温，茶末已罗。</p></div>
+<nav class="lenses"><button data-view="wide" aria-pressed="true">全景</button><button data-view="portrait" title="云娘特写">人像</button><button data-view="near">近景</button><button data-view="detail">微距</button><button data-view="side">侧面</button><button data-view="hands">指间</button><button id="film" aria-pressed="false">▷ 运镜 15 秒</button></nav>
+<nav id="artTools" hidden><button id="sample">写竹</button><button id="undo" disabled>退笔</button><button id="erase">重画</button><button id="saveInk">留影</button><button id="done">赏茶</button></nav>
+<div class="action"><span id="cue">轻点一汤 · 长按七汤</span><button id="paint" hidden>茶百戏</button><button id="reset" title="重新点茶" aria-label="重新点茶">↺</button><button id="serve">按住点茶</button></div></footer>
+<div id="receipt" role="status" hidden></div><div id="loading" role="status">正在温盏…</div></main><script type="module" src="../js/tea-CGEGNIL4.js"></script></body></html>
